@@ -13,13 +13,15 @@ button{cursor:pointer}#q{flex:1;min-width:140px}
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
-.tabs button.on{border-color:var(--accent);color:var(--accent)}tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--bg))}
+.tabs button.on{border-color:var(--accent);color:var(--accent)}#warn{color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:8px}td.pos{color:#1d8a4a;font-weight:600}td.neg{color:#d0342c;font-weight:600}
+tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--bg))}
 #line{width:80px}[hidden]{display:none}
 th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}a{cursor:pointer}
 </style></head><body>
-<h1>Big Papi Ballers NBA Props Line | UPDATED EVERY DAY At 1:05 AM and 7:30 AM</h1><p id="sub">Loading…</p>
+<h1>Big Papi Ballers NBA Props Line | UPDATED EVERY DAY At 1:05 AM and 7:30 AM</h1><p id="warn" role="status" hidden></p>
+<p id="sub">Loading…</p>
 <div class="bar tabs">
-<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button>
+<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button>
 </div>
 <div class="bar">
 <input id="q" type="search" placeholder="Search player" aria-label="Search player">
@@ -34,7 +36,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let D,sel=null,view="all",sort="PTS",dir=-1;
+let D,O={players:{}},sel=null,view="all",sort="PTS",dir=-1;
 const IDX={PTS:4,REB:5,AST:6,FGM:7,"3PM":9},STATS=["PTS","REB","AST","3PM","FGM"];
 const games=p=>+$("n").value?p.g.slice(0,+$("n").value):p.g;
 // a game counts as a hit when the player reaches the line or more
@@ -54,9 +56,48 @@ function row(p){
   else STATS.forEach(k=>o[k]=Math.min(...g.map(r=>r[IDX[k]]))||null);
   return o;
 }
+// name matching between the stats source and DraftKings
+const key=s=>norm(s).replace(/[^a-z ]/g,"").replace(/ (jr|sr|ii|iii|iv)$/,"").replace(/ /g,"");
+const nyDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+const isOut=()=>O.out_month===nyDay().slice(0,7);
+const price=v=>v>0?"+"+v:String(v);
+const breakEven=v=>100*(v<0?-v/(100-v):100/(v+100));
+function legRows(){
+  const by=new Map(D.players.map(p=>[key(p.name),p])),rows=[];
+  for(const [name,o] of Object.entries(O.players)){
+    const p=by.get(key(name));
+    // normally only the latest pull; once credits run out, each player's last known lines
+    if(!p||p.g.length<10||(!isOut()&&o.date!==O.updated))continue;
+    for(const [stat,line,odds] of o.legs){
+      const rate=g=>100*g.filter(r=>r[IDX[stat]]>=line).length/g.length,hit=rate(p.g);
+      if(hit<80||odds<-1000)continue;
+      rows.push({Player:p.name,id:p.id,Team:p.team,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
+        "Hit %":hit,"L10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date});
+    }
+  }
+  return rows;
+}
+function drawLegs(){
+  const q=norm($("q").value),team=$("team").value;
+  const rows=legRows().filter(r=>norm(r.Player).includes(q)&&(!team||r.Team===team))
+    .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true}):dir*(a[sort]-b[sort]));
+  $("sub").textContent=O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
+  const cols=["Player","Leg","Odds","Hit %","L10 %","Edge","GP","Team","Odds date"];
+  const cell=(c,r)=>{
+    if(c==="Player")return `<td><a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r[c])}</a></td>`;
+    if(c==="Odds")return `<td>${price(r[c])}</td>`;
+    if(c==="Edge")return `<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`;
+    if(c==="Hit %"||c==="L10 %")return `<td>${r[c].toFixed(0)}%</td>`;
+    return `<td>${esc(r[c])}</td>`};
+  $("t").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
+    rows.map(r=>"<tr>"+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
+}
 function draw(){
   const p=D.players.find(x=>x.id===sel),line=$("line").value,stat=$("stat").value;
   const lineOn=(p||view==="hit")&&line!=="";
+  $("warn").hidden=!isOut();
+  $("warn").textContent="Real-time odds data is unavailable until the 1st. We are now showing previous game data.";
+  $("n").hidden=!p&&view==="legs";
   $("back").hidden=!p;$("q").hidden=$("team").hidden=!!p;
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
@@ -67,6 +108,7 @@ function draw(){
       g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td></tr>`).join("");
     return;
   }
+  if(view==="legs")return drawLegs();
   const help={avg:"per-game averages",hit:`how often each player had ${line||"?"}+ ${stat}`,all:"the highest number each player reached in every game played"};
   $("sub").textContent=`${D.season}, through ${D.through}: ${help[view]}. Tap a name for every game.`;
   const q=norm($("q").value),team=$("team").value,min=view==="avg"?1:5; // hide tiny samples in hit views
@@ -80,12 +122,13 @@ function draw(){
 }
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
-  if(k){dir=k===sort?-dir:(k==="Player"||k==="Team"?1:-1);sort=k;draw()}
-  if(id){sel=+id;draw();scrollTo(0,0)}};
-document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":"PTS";dir=-1;draw()});
+  if(k){dir=k===sort?-dir:(["Player","Team","Leg"].includes(k)?1:-1);sort=k;draw()}
+  if(id){const t=e.target.dataset;if(t.stat){$("stat").value=t.stat;$("line").value=t.line}sel=+id;draw();scrollTo(0,0)}};
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Odds":"PTS";dir=-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","stat","line"].forEach(i=>$(i).oninput=draw);
-fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{D=d;
+Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
+  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{D=d;O=o;
   [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>$("team").add(new Option(t,t)));draw()})
   .catch(()=>$("sub").textContent="Could not load data.json.");
 </script></body></html>
