@@ -31,13 +31,17 @@ jobs:
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: python odds.py
-      - name: Save odds and credit tally
+      - name: Pick daily parlay
+        continue-on-error: true
+        run: python parlay.py
+      - name: Save odds, credit tally and picks
         run: |
           if [ -f data/odds.json ]; then
             cp data/odds.json site/odds.json
             git config user.name "github-actions"
             git config user.email "github-actions@users.noreply.github.com"
             git add data/odds.json
+            if [ -f data/safe.json ]; then git add data/safe.json; fi
             git diff --cached --quiet || (git commit -m "Update odds" && git pull --rebase && git push)
           fi
       - uses: actions/upload-pages-artifact@v3
