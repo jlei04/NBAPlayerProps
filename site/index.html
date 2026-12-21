@@ -73,7 +73,7 @@ function legRows(){
       const rate=g=>100*g.filter(r=>r[IDX[stat]]>=line).length/g.length,hit=rate(p.g);
       if(hit<80||odds<-1000)continue;
       rows.push({Player:p.name,id:p.id,Team:p.team,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
-        "Hit %":hit,"L10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date});
+        "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date});
     }
   }
   return rows;
@@ -83,12 +83,12 @@ function drawLegs(){
   const rows=legRows().filter(r=>norm(r.Player).includes(q)&&(!team||r.Team===team))
     .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true}):dir*(a[sort]-b[sort]));
   $("sub").textContent=O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
-  const cols=["Player","Leg","Odds","Hit %","L10 %","Edge","GP","Team","Odds date"];
+  const cols=["Player","Leg","Odds","Hit %","Last 10 %","Edge","GP","Team","Odds date"];
   const cell=(c,r)=>{
     if(c==="Player")return `<td><a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r[c])}</a></td>`;
     if(c==="Odds")return `<td>${price(r[c])}</td>`;
     if(c==="Edge")return `<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`;
-    if(c==="Hit %"||c==="L10 %")return `<td>${r[c].toFixed(0)}%</td>`;
+    if(c==="Hit %"||c==="Last 10 %")return `<td>${r[c].toFixed(0)}%</td>`;
     return `<td>${esc(r[c])}</td>`};
   $("t").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
     rows.map(r=>"<tr>"+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
