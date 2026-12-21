@@ -1,0 +1,52 @@
+[
+ {
+  "date": "2026-12-21",
+  "tier": 95,
+  "odds": 101,
+  "chance": 40,
+  "legs": [
+   {
+    "player": "Karl-Anthony Towns",
+    "stat": "REB",
+    "line": 10,
+    "odds": -373,
+    "game": "New York Knicks @ Cleveland Cavaliers",
+    "record": "26/26",
+    "low": 10,
+    "cushion": 3.2
+   },
+   {
+    "player": "Zach LaVine",
+    "stat": "PTS",
+    "line": 10,
+    "odds": -880,
+    "game": "Sacramento Kings @ Orlando Magic",
+    "record": "20/20",
+    "low": 11,
+    "cushion": 10.1
+   },
+   {
+    "player": "Austin Reaves",
+    "stat": "PTS",
+    "line": 18,
+    "odds": -439,
+    "game": "Indiana Pacers @ Los Angeles Lakers",
+    "record": "21/22",
+    "low": 16,
+    "cushion": 7.9
+   },
+   {
+    "player": "Zion Williamson",
+    "stat": "PTS",
+    "line": 15,
+    "odds": -620,
+    "game": "Memphis Grizzlies @ New Orleans Pelicans",
+    "record": "26/27",
+    "low": 13,
+    "cushion": 8.0
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ }
+]
