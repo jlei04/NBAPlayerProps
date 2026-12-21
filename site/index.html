@@ -17,17 +17,16 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 #line{width:80px}[hidden]{display:none}
 th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}a{cursor:pointer}
 </style></head><body>
-<h1>Big Papi Ballers NBA Players Props Legs UPDATED TWICE EVERYDAY AT 1:05 AM & 7:30 AM</h1><p id="sub">Loading…</p>
+<h1>Hoop Sheet</h1><p id="sub">Loading…</p>
 <div class="bar tabs">
 <button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button>
 </div>
 <div class="bar">
 <input id="q" type="search" placeholder="Search player" aria-label="Search player">
 <select id="team" aria-label="Team"><option value="">All teams</option></select>
-<select id="n" aria-label="Games"><option value="0">Season</option><option value="10">Last 10</option><option value="5">Last 5</option></select>
+<select id="n" aria-label="Games"><option value="0">Full season</option><option value="10">Last 10 games</option><option value="5">Last 5 games</option></select>
 <select id="stat" aria-label="Stat"><option>PTS</option><option>REB</option><option>AST</option><option>3PM</option><option>FGM</option></select>
 <input id="line" type="number" min="0" step="0.5" value="20" aria-label="Line">
-<select id="min" aria-label="Minimum games"><option value="1">Any GP</option><option value="5">5+ games</option><option value="10" selected>10+ games</option><option value="20">20+ games</option></select>
 <button id="back" hidden>← All players</button>
 </div>
 <div class="wrap"><table id="t"></table></div>
@@ -60,7 +59,6 @@ function draw(){
   const lineOn=(p||view==="hit")&&line!=="";
   $("back").hidden=!p;$("q").hidden=$("team").hidden=!!p;
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
-  $("min").hidden=!!p||view==="avg";
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   if(p){
     const g=games(p),h=hits(g);
@@ -71,7 +69,7 @@ function draw(){
   }
   const help={avg:"per-game averages",hit:`how often each player had ${line||"?"}+ ${stat}`,all:"the highest number each player reached in every game played"};
   $("sub").textContent=`${D.season}, through ${D.through}: ${help[view]}. Tap a name for every game.`;
-  const q=norm($("q").value),team=$("team").value,min=view==="avg"?1:+$("min").value;
+  const q=norm($("q").value),team=$("team").value,min=view==="avg"?1:5; // hide tiny samples in hit views
   const rows=D.players.filter(x=>norm(x.name).includes(q)&&(!team||x.team===team)).map(row).filter(r=>r.GP>=min)
     .sort((a,b)=>(typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort]):dir*((a[sort]??-1)-(b[sort]??-1)))||b.GP-a.GP);
   const cols=view==="avg"?["Player","Team","GP","MIN","PTS","REB","AST","FGM","FGA","FG%","3PM","3PA","3P%"]
@@ -86,7 +84,7 @@ $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
   if(id){sel=+id;draw();scrollTo(0,0)}};
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":"PTS";dir=-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
-["q","team","n","stat","line","min"].forEach(i=>$(i).oninput=draw);
+["q","team","n","stat","line"].forEach(i=>$(i).oninput=draw);
 fetch("data.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{D=d;
   [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>$("team").add(new Option(t,t)));draw()})
   .catch(()=>$("sub").textContent="Could not load data.json.");
