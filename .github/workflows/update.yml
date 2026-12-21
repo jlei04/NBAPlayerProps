@@ -1,7 +1,10 @@
 name: Update stats
 on:
   schedule:
-    - cron: "30 12 * * *"   # daily, 12:30 UTC (morning in New York)
+    - cron: "5 1 * * *"
+      timezone: "America/New_York"
+    - cron: "30 7 * * *"
+      timezone: "America/New_York"
   workflow_dispatch:
   push:
     branches: [main]
