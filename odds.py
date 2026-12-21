@@ -7,9 +7,10 @@ from zoneinfo import ZoneInfo
 KEY = os.getenv("ODDS_API_KEY")
 CAP = 490            # stop before usage passes this (free plan is 500 a month)
 MIN_PRICE = -1000    # drop anything shorter, e.g. -1200
-MARKETS = {          # 1 credit each per game. Add "player_assists_alternate": "AST" if wanted
+MARKETS = {          # 1 credit each per game
     "player_points_alternate": "PTS",
     "player_rebounds_alternate": "REB",
+    "player_assists_alternate": "AST",
     "player_threes_alternate": "3PM",
 }
 BASE = "https://api.the-odds-api.com/v4/sports"
@@ -38,9 +39,9 @@ def main(now=None):
     month = today[:7]
     store = json.loads(OUT.read_text()) if OUT.exists() else {}
     store.setdefault("players", {})
-    if store.get("last_run") == today:
-        print("Odds already pulled today; no credits used.")
-        return
+    # games already paid for today are skipped, so a re-run only fills in gaps
+    pulled = {k: v for k, v in store.get("pulled", {}).items() if v == today}
+    store["pulled"] = pulled
 
     def save():
         OUT.parent.mkdir(exist_ok=True)
@@ -53,7 +54,7 @@ def main(now=None):
         events, _ = get("/basketball_nba/events")   # also free
         for ev in events:
             start = datetime.fromisoformat(ev["commence_time"].replace("Z", "+00:00"))
-            if start <= now or start.astimezone(NY).date().isoformat() != today:
+            if start <= now or start.astimezone(NY).date().isoformat() != today or ev["id"] in pulled:
                 continue
             if used + len(MARKETS) > CAP:
                 raise OutOfCredits
@@ -75,7 +76,10 @@ def main(now=None):
                 store["players"][name] = {"date": today, "game": game, "legs": legs}
             if found:
                 store["updated"] = today
-        store["last_run"] = today
+                pulled[ev["id"]] = today
+            else:
+                print(f"No DraftKings lines yet for {game}")
+        store.pop("last_run", None)
         store.pop("out_month", None)
         if used + len(MARKETS) > CAP:
             store["out_month"] = month
