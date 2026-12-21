@@ -22,7 +22,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <p id="warn" role="status" hidden></p>
 <p id="sub">Loading…</p>
 <div class="bar tabs">
-<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button>
+<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button>
 </div>
 <div class="bar">
 <input id="q" type="search" placeholder="Search player" aria-label="Search player">
@@ -93,6 +93,16 @@ function drawLegs(){
   $("t").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
     rows.map(r=>"<tr>"+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
 }
+function drawParlay(){
+  const list=S;
+  for(const i of ["q","team","n","stat","line","back"])$(i).hidden=true;
+  const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+  const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
+  $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
+  $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
+    `<tr><td colspan="7"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}</td></tr>`+
+    d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+}
 function draw(){
   const p=D.players.find(x=>x.id===sel),line=$("line").value,stat=$("stat").value;
   const lineOn=(p||view==="hit")&&line!=="";
@@ -102,6 +112,7 @@ function draw(){
   $("back").hidden=!p;$("q").hidden=$("team").hidden=!!p;
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
+  if(view==="safe"&&!p)return drawParlay();
   if(p){
     const g=games(p),h=hits(g);
     $("sub").textContent=`${p.name} (${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`);
@@ -128,6 +139,8 @@ $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Odds":"PTS";dir=-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","stat","line"].forEach(i=>$(i).oninput=draw);
+let S=[];
+fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
   fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{D=d;O=o;
   [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>$("team").add(new Option(t,t)));draw()})
