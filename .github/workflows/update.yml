@@ -1,11 +1,7 @@
 name: Update stats
 on:
   schedule:
-    - cron: "5 1 * * *"
-      timezone: "America/New_York"
-    - cron: "30 7 * * *"
-      timezone: "America/New_York"
-    - cron: "0 11 * * *"             # odds pull
+    - cron: "0 6 * * *"              # 6 AM New York time: stats and odds
       timezone: "America/New_York"
   workflow_dispatch:
   push:
@@ -29,8 +25,8 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python build.py
-      - name: Pull odds (11 AM run or manual only)
-        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 11 * * *'
+      - name: Pull odds
+        if: github.event_name != 'push'        # code uploads never spend credits
         continue-on-error: true
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
