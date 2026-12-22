@@ -1,5 +1,60 @@
 [
  {
+  "date": "2026-12-22",
+  "tier": 80,
+  "same_game": true,
+  "odds": 111,
+  "chance": 39,
+  "legs": [
+   {
+    "player": "Duncan Robinson",
+    "stat": "PTS",
+    "line": 10,
+    "odds": -387,
+    "game": "Detroit Pistons @ Oklahoma City Thunder",
+    "spread": null,
+    "record": "20/21",
+    "low": 6,
+    "cushion": 5.4
+   },
+   {
+    "player": "Kyshawn George",
+    "stat": "PTS",
+    "line": 10,
+    "odds": -502,
+    "game": "Toronto Raptors @ Washington Wizards",
+    "spread": null,
+    "record": "26/29",
+    "low": 5,
+    "cushion": 7.1
+   },
+   {
+    "player": "Trae Young",
+    "stat": "AST",
+    "line": 6,
+    "odds": -560,
+    "game": "Toronto Raptors @ Washington Wizards",
+    "spread": null,
+    "record": "25/29",
+    "low": 3,
+    "cushion": 2.9
+   },
+   {
+    "player": "Brandin Podziemski",
+    "stat": "PTS",
+    "line": 10,
+    "odds": -544,
+    "game": "Dallas Mavericks @ Golden State Warriors",
+    "spread": null,
+    "record": "22/26",
+    "low": 4,
+    "cushion": 6.6
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-21",
   "tier": 95,
   "odds": 101,
