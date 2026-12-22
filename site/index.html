@@ -95,6 +95,7 @@ function drawLegs(){
 }
 function drawParlay(){
   const list=S;
+  $("sub").style.fontWeight="bold";
   for(const i of ["q","team","n","stat","line","back"])$(i).hidden=true;
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
@@ -104,6 +105,7 @@ function drawParlay(){
     d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 function draw(){
+  $("sub").style.fontWeight="";
   const p=D.players.find(x=>x.id===sel),line=$("line").value,stat=$("stat").value;
   const lineOn=(p||view==="hit")&&line!=="";
   $("warn").hidden=!isOut();
