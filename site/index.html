@@ -22,6 +22,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <p id="warn" role="status" hidden></p>
 <p id="sub">Loading…</p>
 <p id="note" hidden></p>
+<div id="nopick" hidden style="border:2px solid currentColor;border-radius:8px;padding:12px;margin:8px 0"></div>
 <div class="bar tabs">
 <button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button>
 </div>
@@ -96,6 +97,10 @@ function drawLegs(){
 }
 function drawParlay(){
   const list=S;
+  const day=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+  const none=N.date===day&&!!N.reason&&!list.some(d=>d.date===day);
+  $("nopick").hidden=!none;
+  $("nopick").innerHTML=none?`<strong>No qualifying parlay today (${esc(day)}).</strong><br>${esc(N.reason)}`:"";
   $("sub").style.fontWeight="bold";
   for(const i of ["q","team","n","stat","line","back"])$(i).hidden=true;
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
@@ -106,6 +111,7 @@ function drawParlay(){
     d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 function draw(){
+  $("nopick").hidden=true;
   $("sub").style.fontWeight="";
   const p=D.players.find(x=>x.id===sel),line=$("line").value,stat=$("stat").value;
   const lineOn=(p||view==="hit")&&line!=="";
@@ -144,7 +150,8 @@ $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Odds":"PTS";dir=-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","stat","line"].forEach(i=>$(i).oninput=draw);
-let S=[],B=[];
+let S=[],B=[],N={};
+fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{N=x;if(D)draw()}).catch(()=>{});
 fetch("bottom.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{B=x;if(D)draw()}).catch(()=>{});
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
