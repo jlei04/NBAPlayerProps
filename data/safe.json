@@ -13,7 +13,9 @@
     "game": "New York Knicks @ Cleveland Cavaliers",
     "record": "26/26",
     "low": 10,
-    "cushion": 3.2
+    "cushion": 3.2,
+    "actual": 19,
+    "result": "won"
    },
    {
     "player": "Zach LaVine",
@@ -23,7 +25,9 @@
     "game": "Sacramento Kings @ Orlando Magic",
     "record": "20/20",
     "low": 11,
-    "cushion": 10.1
+    "cushion": 10.1,
+    "actual": 7,
+    "result": "lost"
    },
    {
     "player": "Austin Reaves",
@@ -33,7 +37,9 @@
     "game": "Indiana Pacers @ Los Angeles Lakers",
     "record": "21/22",
     "low": 16,
-    "cushion": 7.9
+    "cushion": 7.9,
+    "actual": 16,
+    "result": "lost"
    },
    {
     "player": "Zion Williamson",
@@ -43,10 +49,12 @@
     "game": "Memphis Grizzlies @ New Orleans Pelicans",
     "record": "26/27",
     "low": 13,
-    "cushion": 8.0
+    "cushion": 8.0,
+    "actual": 8,
+    "result": "lost"
    }
   ],
-  "result": "pending",
+  "result": "lost",
   "injuries_checked": true
  }
 ]
