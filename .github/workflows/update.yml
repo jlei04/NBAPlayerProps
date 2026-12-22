@@ -1,7 +1,7 @@
 name: Update stats
 on:
   schedule:
-    - cron: "0 6 * * *"              # 6 AM New York time: stats and odds
+    - cron: "17 6 * * *"             # 6:17 AM New York time: stats and odds
       timezone: "America/New_York"
   workflow_dispatch:
   push:
