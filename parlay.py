@@ -127,6 +127,11 @@ def main():
                 history.insert(0, new)
             else:
                 print(f"{filename}: no qualifying parlay today.")
+        have = any(d["date"] == today for d in history)
+        games = any(o["date"] == today for o in odds["players"].values())
+        reason = "" if have else ("Not enough legs met the rules to reach +100 with 4 to 7 players."
+                                  if games else "No odds were available for today when this ran.")
+        (ROOT / "site" / "status.json").write_text(json.dumps({"date": today, "reason": reason}))
         path.write_text(json.dumps(history, indent=1))
         (ROOT / "site" / filename).write_text(json.dumps(history))
 
