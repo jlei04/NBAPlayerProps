@@ -21,7 +21,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <h1>Big Papi Ballers NBA Props Line | Stats Line and Odds Updated Every Day at 6 AM EST</h1><p><b>What is "edge"?</b> Hit rate minus the win rate needed to break even at the odds. Example: -900 needs 90%, so a leg hitting 92% has a +2 edge. <span style="color:#1d8a4a">Green</span> is positive, <span style="color:#d0342c">red</span> is negative. It is based on past games only and is not a prediction or a guarantee.</p>
 <p id="warn" role="status" hidden></p>
 <p id="sub">Loading…</p>
-<p id="note" hidden><strong>Note:</strong> the Safe parlay filters out players from the two worst teams in both the East and the West. This Betting legs table still includes them.</p>
+<p id="note" hidden></p>
 <div class="bar tabs">
 <button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button>
 </div>
@@ -81,7 +81,7 @@ function legRows(){
 }
 function drawLegs(){
   const q=norm($("q").value),team=$("team").value;
-  const rows=legRows().filter(r=>norm(r.Player).includes(q)&&(!team||r.Team===team))
+  const rows=legRows().filter(r=>!B.includes(r.Team)&&norm(r.Player).includes(q)&&(!team||r.Team===team))
     .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true}):dir*(a[sort]-b[sort]));
   $("sub").textContent=O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
   const cols=["Player","Leg","Odds","Hit %","Last 10 %","Edge","GP","Team","Odds date"];
@@ -116,6 +116,7 @@ function draw(){
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   $("note").hidden=view!=="legs"||!!p;
+  $("note").innerHTML="<strong>Note:</strong> "+(B.length?`players from the two worst teams in both the East and the West are filtered out (${esc(B.join(", "))}).`:"the bottom-team filter is NOT applied right now.");
   if(view==="safe"&&!p)return drawParlay();
   if(p){
     const g=games(p),h=hits(g);
@@ -143,7 +144,8 @@ $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Odds":"PTS";dir=-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","stat","line"].forEach(i=>$(i).oninput=draw);
-let S=[];
+let S=[],B=[];
+fetch("bottom.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{B=x;if(D)draw()}).catch(()=>{});
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
   fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{D=d;O=o;
