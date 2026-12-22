@@ -21,6 +21,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <h1>Big Papi Ballers NBA Props Line | Stats Line and Odds Updated Every Day at 6 AM EST</h1><p><b>What is "edge"?</b> Hit rate minus the win rate needed to break even at the odds. Example: -900 needs 90%, so a leg hitting 92% has a +2 edge. <span style="color:#1d8a4a">Green</span> is positive, <span style="color:#d0342c">red</span> is negative. It is based on past games only and is not a prediction or a guarantee.</p>
 <p id="warn" role="status" hidden></p>
 <p id="sub">Loading…</p>
+<p id="note" hidden><strong>Note:</strong> the Safe parlay filters out players from the two worst teams in both the East and the West. This Betting legs table still includes them.</p>
 <div class="bar tabs">
 <button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button>
 </div>
@@ -37,7 +38,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let D,O={players:{}},sel=null,view="all",sort="PTS",dir=-1;
+let D,O={players:{}},sel=null,view="legs",sort="Odds",dir=-1;
 const IDX={PTS:4,REB:5,AST:6,FGM:7,"3PM":9},STATS=["PTS","REB","AST","3PM","FGM"];
 const games=p=>+$("n").value?p.g.slice(0,+$("n").value):p.g;
 // a game counts as a hit when the player reaches the line or more
@@ -114,6 +115,7 @@ function draw(){
   $("back").hidden=!p;$("q").hidden=$("team").hidden=!!p;
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
+  $("note").hidden=view!=="legs"||!!p;
   if(view==="safe"&&!p)return drawParlay();
   if(p){
     const g=games(p),h=hits(g);
