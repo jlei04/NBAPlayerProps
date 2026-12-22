@@ -14,6 +14,7 @@ TIERS = (1.0, 0.95, 0.90)   # safe parlay: hit rates to try, strictest first
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
 STATS = {"PTS": "pts", "REB": "reb", "AST": "ast", "3PM": "tpm"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
+STANDINGS = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings"
 ROOT = Path(__file__).parent
 OUT = ROOT / "data" / "safe.json"
 
@@ -31,14 +32,28 @@ def injured():
         print("Injury feed unavailable:", e)
         return None
 
+def bottom_teams():
+    """Seeds 14 and 15 in each conference; None if the feed fails."""
+    try:
+        with urllib.request.urlopen(STANDINGS, timeout=30) as r:
+            out = set()
+            for conf in json.load(r)["children"]:
+                rows = sorted(conf["standings"]["entries"], key=lambda e: next(
+                    s["value"] for s in e["stats"] if s["name"] == "winPercent"))
+                out |= {e["team"]["abbreviation"] for e in rows[:2]}
+        return out if len(out) == 4 else None
+    except Exception as e:
+        print("Standings unavailable:", e)
+        return None
+
 def pick_safe(data, odds, today, skip):
     """Strictest hit rate that can reach +100, then fewest legs (4 to 7)."""
     col = data["cols"].index
     players = {norm(p["name"]): p for p in data["players"]}
-    legs = []
+    legs, bottom = [], bottom_teams()
     for name, o in odds["players"].items():
         p = players.get(norm(name))
-        if not p or o["date"] != today or norm(name) in skip:
+        if not p or o["date"] != today or norm(name) in skip or p["team"] in (bottom or ()):
             continue
         for stat, line, price in o["legs"]:
             v = [r[col(STATS[stat])] for r in p["g"]]
@@ -66,7 +81,7 @@ def pick_safe(data, odds, today, skip):
                      if len({x["player"] for x in c}) == k and math.prod(x["dec"] for x in c) >= TARGET]
             if found:
                 best = max(found, key=lambda c: (math.prod(x["prob"] for x in c), sum(x["z"] for x in c)))
-                return {"date": today, "tier": round(tier * 100),
+                return {"date": today, "seeds_checked": bottom is not None, "tier": round(tier * 100),
                         "same_game": len({x["game"] for x in best}) < k,
                         "odds": round((math.prod(x["dec"] for x in best) - 1) * 100),
                         "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
