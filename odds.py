@@ -20,6 +20,27 @@ NY = ZoneInfo("America/New_York")
 class OutOfCredits(Exception):
     pass
 
+def pull_spreads(store, now, today, used):
+    """Spreads for all of today's unstarted games in one call (1 credit). Returns usage."""
+    if used + 1 > CAP:
+        return used
+    try:
+        games, head = get("/basketball_nba/odds", bookmakers="draftkings",
+                          markets="spreads", oddsFormat="american")
+    except SystemExit as e:             # a spread problem must not block player odds
+        print("Spreads unavailable:", e)
+        return used
+    spreads = store.setdefault("spreads", {})
+    for g in games:
+        start = datetime.fromisoformat(g["commence_time"].replace("Z", "+00:00"))
+        if start <= now or start.astimezone(NY).date().isoformat() != today:
+            continue                    # skip live lines and other days
+        points = [abs(o["point"]) for b in g.get("bookmakers", []) for m in b["markets"]
+                  if m["key"] == "spreads" for o in m["outcomes"]]
+        if points:
+            spreads[f"{g['away_team']} @ {g['home_team']}"] = {"date": today, "spread": points[0]}
+    return int(float(head["x-requests-used"]))
+
 def get(path, **params):
     url = f"{BASE}{path}?" + urllib.parse.urlencode({"apiKey": KEY, **params})
     try:
@@ -52,6 +73,11 @@ def main(now=None):
         _, head = get("/")                      # free call: reports usage
         used = int(float(head["x-requests-used"]))
         events, _ = get("/basketball_nba/events")   # also free
+        def upcoming(ev):
+            start = datetime.fromisoformat(ev["commence_time"].replace("Z", "+00:00"))
+            return start > now and start.astimezone(NY).date().isoformat() == today
+        if any(upcoming(ev) for ev in events):
+            used = pull_spreads(store, now, today, used)
         for ev in events:
             start = datetime.fromisoformat(ev["commence_time"].replace("Z", "+00:00"))
             if start <= now or start.astimezone(NY).date().isoformat() != today or ev["id"] in pulled:
