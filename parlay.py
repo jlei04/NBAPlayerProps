@@ -63,10 +63,11 @@ def pick_safe(data, odds, today, skip):
         pool = pool[:30]
         for k in range(4, 8):
             found = [c for c in combinations(pool, k)
-                     if len({x["game"] for x in c}) == k and math.prod(x["dec"] for x in c) >= TARGET]
+                     if len({x["player"] for x in c}) == k and math.prod(x["dec"] for x in c) >= TARGET]
             if found:
                 best = max(found, key=lambda c: (math.prod(x["prob"] for x in c), sum(x["z"] for x in c)))
                 return {"date": today, "tier": round(tier * 100),
+                        "same_game": len({x["game"] for x in best}) < k,
                         "odds": round((math.prod(x["dec"] for x in best) - 1) * 100),
                         "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
                         "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob")} for x in best],
