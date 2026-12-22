@@ -14,6 +14,7 @@ button{cursor:pointer}#q{flex:1;min-width:140px}
 th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--bg)}
 .tabs button.on{border-color:var(--accent);color:var(--accent)}#warn{color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:8px}td.pos{color:#1d8a4a;font-weight:600}td.neg{color:#d0342c;font-weight:600}
+tr.big td,tr.big td:first-child{background:color-mix(in srgb,#f2c200 32%,var(--bg))}
 tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--bg))}
 #line{width:80px}[hidden]{display:none}
 th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}a{cursor:pointer}
@@ -65,6 +66,10 @@ const nyDay=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/New_Yor
 const isOut=()=>O.out_month===nyDay().slice(0,7);
 const price=v=>v>0?"+"+v:String(v);
 const breakEven=v=>100*(v<0?-v/(100-v):100/(v+100));
+// spread for a game, only if it was pulled for the same day as the player's odds
+const spreadFor=(game,day)=>{const s=(O.spreads||{})[game];return s&&s.date===day?s.spread:null};
+const BIG=10; // flag games with a spread greater than this
+const sp=v=>v==null?"–":v;
 function legRows(){
   const by=new Map(D.players.map(p=>[key(p.name),p])),rows=[];
   for(const [name,o] of Object.entries(O.players)){
@@ -75,25 +80,26 @@ function legRows(){
       const rate=g=>100*g.filter(r=>r[IDX[stat]]>=line).length/g.length,hit=rate(p.g);
       if(hit<80||odds<-1000)continue;
       rows.push({Player:p.name,id:p.id,Team:p.team,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
-        "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date});
+        "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date,Spread:spreadFor(o.game,o.date)});
     }
   }
   return rows;
 }
 function drawLegs(){
   const q=norm($("q").value),team=$("team").value;
-  const rows=legRows().filter(r=>!B.includes(r.Team)&&norm(r.Player).includes(q)&&(!team||r.Team===team))
-    .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true}):dir*(a[sort]-b[sort]));
+  const rows=legRows().filter(r=>norm(r.Player).includes(q)&&(!team||r.Team===team))
+    .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true}):dir*((a[sort]??-1)-(b[sort]??-1)));
   $("sub").textContent=O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
-  const cols=["Player","Leg","Odds","Hit %","Last 10 %","Edge","GP","Team","Odds date"];
+  const cols=["Player","Leg","Odds","Hit %","Last 10 %","Edge","Spread","GP","Team","Odds date"];
   const cell=(c,r)=>{
     if(c==="Player")return `<td><a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r[c])}</a></td>`;
     if(c==="Odds")return `<td>${price(r[c])}</td>`;
     if(c==="Edge")return `<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`;
     if(c==="Hit %"||c==="Last 10 %")return `<td>${r[c].toFixed(0)}%</td>`;
+    if(c==="Spread")return `<td>${sp(r[c])}</td>`;
     return `<td>${esc(r[c])}</td>`};
   $("t").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
-    rows.map(r=>"<tr>"+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
+    rows.map(r=>`<tr class="${r.Spread>BIG?"big":""}">`+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
 }
 function drawParlay(){
   const list=S;
@@ -106,9 +112,10 @@ function drawParlay(){
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
-  $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Worst game</th><th>Avg above line</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="7"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.seeds_checked===false?" (bottom-seed filter NOT applied)":""}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
-    d.legs.map(l=>`<tr><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+  $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
+    `<tr><td colspan="8"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    (d.tier<95?`<tr><td colspan="8" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 function draw(){
   $("nopick").hidden=true;
@@ -121,8 +128,8 @@ function draw(){
   $("back").hidden=!p;$("q").hidden=$("team").hidden=!!p;
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
-  $("note").hidden=view!=="legs"||!!p;
-  $("note").innerHTML="<strong>Note:</strong> "+(B.length?`players from the two worst teams in both the East and the West are filtered out (${esc(B.join(", "))}).`:"the bottom-team filter is NOT applied right now.");
+  $("note").hidden=(view!=="legs"&&view!=="safe")||!!p;
+  $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available.";
   if(view==="safe"&&!p)return drawParlay();
   if(p){
     const g=games(p),h=hits(g);
@@ -150,9 +157,8 @@ $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Odds":"PTS";dir=-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","stat","line"].forEach(i=>$(i).oninput=draw);
-let S=[],B=[],N={};
+let S=[],N={};
 fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{N=x;if(D)draw()}).catch(()=>{});
-fetch("bottom.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{B=x;if(D)draw()}).catch(()=>{});
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
   fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{D=d;O=o;
