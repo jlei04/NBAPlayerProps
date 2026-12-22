@@ -111,6 +111,8 @@ def main():
     odds = json.loads(odds_file.read_text()) if odds_file.exists() else {"players": {}}
     today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
     skip = injured()
+    bottom = bottom_teams()
+    (ROOT / "site" / "bottom.json").write_text(json.dumps(sorted(bottom) if bottom else []))
     OUT.parent.mkdir(exist_ok=True)
     for filename, picker in (("safe.json", pick_safe),):
         path = OUT.parent / filename
