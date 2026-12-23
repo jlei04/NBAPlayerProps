@@ -70,7 +70,9 @@
     "spread": null,
     "record": "20/21",
     "low": 6,
-    "cushion": 5.4
+    "cushion": 5.4,
+    "actual": 22,
+    "result": "won"
    },
    {
     "player": "Kyshawn George",
@@ -81,7 +83,9 @@
     "spread": null,
     "record": "26/29",
     "low": 5,
-    "cushion": 7.1
+    "cushion": 7.1,
+    "actual": 23,
+    "result": "won"
    },
    {
     "player": "Trae Young",
@@ -92,7 +96,9 @@
     "spread": null,
     "record": "25/29",
     "low": 3,
-    "cushion": 2.9
+    "cushion": 2.9,
+    "actual": 11,
+    "result": "won"
    },
    {
     "player": "Brandin Podziemski",
@@ -103,10 +109,12 @@
     "spread": null,
     "record": "22/26",
     "low": 4,
-    "cushion": 6.6
+    "cushion": 6.6,
+    "actual": 29,
+    "result": "won"
    }
   ],
-  "result": "pending",
+  "result": "won",
   "injuries_checked": true
  },
  {
