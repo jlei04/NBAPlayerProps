@@ -40,16 +40,16 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let D,O={players:{}},sel=null,view="legs",sort="Odds",dir=-1;
-const IDX={PTS:4,REB:5,AST:6,FGM:7,"3PM":9,PRA:11},STATS=["PTS","REB","AST","PRA","3PM","FGM"];
+let D,O={players:{}},sel=null,view="legs",sort="Hit %",dir=-1;
+const IDX={PTS:4,REB:5,AST:6,FGM:7,"3PM":9,PRA:12},STATS=["PTS","REB","AST","PRA","3PM","FGM"];
 const games=p=>+$("n").value?p.g.slice(0,+$("n").value):p.g;
 // a game counts as a hit when the player reaches the line or more
 const hits=g=>g.filter(r=>r[IDX[$("stat").value]]>=+$("line").value).length;
-// game row: date,opp,home,min,pts,reb,ast,fgm,fga,tpm,tpa
+// game row: date,opp,home,min,pts,reb,ast,fgm,fga,tpm,tpa,pf (the page adds PRA at 12)
 function summary(p){
   const n=+$("n").value,g=n?p.g.slice(0,n):p.g,s=i=>g.reduce((a,r)=>a+r[i],0);
   const avg=i=>s(i)/g.length,pct=(m,a)=>s(a)?100*s(m)/s(a):null;
-  return {Player:p.name,id:p.id,Team:p.team,GP:g.length,MIN:avg(3),PTS:avg(4),REB:avg(5),AST:avg(6),PRA:avg(11),
+  return {Player:p.name,id:p.id,Team:p.team,GP:g.length,MIN:avg(3),PTS:avg(4),REB:avg(5),AST:avg(6),PRA:avg(12),
     FGM:avg(7),FGA:avg(8),"FG%":pct(7,8),"3PM":avg(9),"3PA":avg(10),"3P%":pct(9,10)};
 }
 const fmt=(k,v)=>v===null?"–":["Player","Team","GP","Hits"].includes(k)?esc(v):k==="Hit %"?v.toFixed(0)+"%":v.toFixed(1);
@@ -70,6 +70,12 @@ const breakEven=v=>100*(v<0?-v/(100-v):100/(v+100));
 const spreadFor=(game,day)=>{const s=(O.spreads||{})[game];return s&&s.date===day?s.spread:null};
 const BIG=10; // flag games with a spread greater than this
 const sp=v=>v==null?"–":v;
+// DraftKings names games "Away Team @ Home Team"; match on the last word of each name
+const ABBR={Hawks:"ATL",Nets:"BKN",Celtics:"BOS",Hornets:"CHA",Bulls:"CHI",Cavaliers:"CLE",Mavericks:"DAL",Nuggets:"DEN",Pistons:"DET",Warriors:"GS",Rockets:"HOU",Pacers:"IND",Clippers:"LAC",Lakers:"LAL",Grizzlies:"MEM",Heat:"MIA",Bucks:"MIL",Timberwolves:"MIN",Pelicans:"NO",Knicks:"NY",Thunder:"OKC",Magic:"ORL","76ers":"PHI",Suns:"PHX",Blazers:"POR",Spurs:"SA",Kings:"SAC",Raptors:"TOR",Jazz:"UTAH",Wizards:"WSH"};
+function opponent(game,team){
+  const [away,home]=String(game||"").split(" @ ").map(n=>ABBR[n.split(" ").pop()]);
+  return away===team&&home?"@ "+home:home===team&&away?"vs "+away:"–";
+}
 function legRows(){
   const by=new Map(D.players.map(p=>[key(p.name),p])),rows=[];
   for(const [name,o] of Object.entries(O.players)){
@@ -79,7 +85,7 @@ function legRows(){
     for(const [stat,line,odds] of o.legs){
       const rate=g=>100*g.filter(r=>r[IDX[stat]]>=line).length/g.length,hit=rate(p.g);
       if(hit<80||odds<-1000)continue;
-      rows.push({Player:p.name,id:p.id,Team:p.team,Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
+      rows.push({Player:p.name,id:p.id,Team:p.team,Opp:opponent(o.game,p.team),Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
         "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date,Spread:spreadFor(o.game,o.date)});
     }
   }
@@ -88,9 +94,9 @@ function legRows(){
 function drawLegs(){
   const q=norm($("q").value),team=$("team").value;
   const rows=legRows().filter(r=>norm(r.Player).includes(q)&&(!team||r.Team===team))
-    .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true}):dir*((a[sort]??-1)-(b[sort]??-1)));
+    .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true})||b.Odds-a.Odds:dir*((a[sort]??-1)-(b[sort]??-1))||b.Odds-a.Odds);
   $("sub").textContent=O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
-  const cols=["Player","Leg","Odds","Hit %","Last 10 %","Edge","Spread","GP","Team","Odds date"];
+  const cols=["Player","Leg","Odds","Hit %","Last 10 %","Edge","Spread","GP","Team","Opp","Odds date"];
   const cell=(c,r)=>{
     if(c==="Player")return `<td><a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r[c])}</a></td>`;
     if(c==="Odds")return `<td>${price(r[c])}</td>`;
@@ -102,7 +108,7 @@ function drawLegs(){
     rows.map(r=>`<tr class="${r.Spread>BIG?"big":""}">`+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
 }
 const recordPct=r=>{const [h,n]=String(r).split("/").map(Number);return n?(100*h/n).toFixed(0)+"%":"–"};
-const avgPRA=name=>{const p=D.players.find(x=>key(x.name)===key(name));return p?(p.g.reduce((a,r)=>a+r[11],0)/p.g.length).toFixed(1):"–"};
+const avgPRA=name=>{const p=D.players.find(x=>key(x.name)===key(name));return p?(p.g.reduce((a,r)=>a+r[12],0)/p.g.length).toFixed(1):"–"};
 function drawParlay(){
   const list=S;
   const day=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
@@ -136,8 +142,8 @@ function draw(){
   if(p){
     const g=games(p),h=hits(g);
     $("sub").textContent=`${p.name} (${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`);
-    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>FG</th><th>3PT</th></tr>"+
-      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[11]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td></tr>`).join("");
+    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>FG</th><th>3PT</th><th>PF</th></tr>"+
+      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[12]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td><td>${r[11]??"–"}</td></tr>`).join("");
     return;
   }
   if(view==="legs")return drawLegs();
@@ -154,16 +160,16 @@ function draw(){
 }
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
-  if(k){dir=k===sort?-dir:(["Player","Team","Leg"].includes(k)?1:-1);sort=k;draw()}
+  if(k){dir=k===sort?-dir:(["Player","Team","Opp","Leg"].includes(k)?1:-1);sort=k;draw()}
   if(id){const t=e.target.dataset;if(t.stat){$("stat").value=t.stat;$("line").value=t.line}sel=+id;draw();scrollTo(0,0)}};
-document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Odds":"PTS";dir=-1;draw()});
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Hit %":"PTS";dir=-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","stat","line"].forEach(i=>$(i).oninput=draw);
 let S=[],N={};
 fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{N=x;if(D)draw()}).catch(()=>{});
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
-  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{d.players.forEach(p=>p.g.forEach(r=>r[11]=r[4]+r[5]+r[6]));D=d;O=o;
+  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{d.players.forEach(p=>p.g.forEach(r=>r[12]=r[4]+r[5]+r[6]));D=d;O=o;
   [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>$("team").add(new Option(t,t)));draw()})
   .catch(()=>$("sub").textContent="Could not load data.json.");
 </script></body></html>
