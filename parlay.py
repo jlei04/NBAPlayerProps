@@ -4,6 +4,7 @@ from datetime import datetime
 from itertools import combinations
 from pathlib import Path
 from zoneinfo import ZoneInfo
+import reference
 
 # ---- the rules: edit these to change how picks are made ----
 MIN_GAMES, MIN_L10 = 15, 0.80
@@ -48,7 +49,7 @@ def pick_safe(data, odds, today, skip):
             continue
         game = spreads.get(o["game"], {})
         spread = game.get("spread") if game.get("date") == today else None
-        for stat, line, price in o["legs"]:
+        for stat, line, price, *past in o["legs"]:
             v = [value(r, col, stat) for r in p["g"]]
             n = len(v)
             if n < MIN_GAMES:
@@ -65,6 +66,8 @@ def pick_safe(data, odds, today, skip):
                          "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg - line, 1),
                          "rate": hit / n, "z": z, "dec": dec,
                          "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR)})
+            if past:      # estimated from earlier DraftKings prices
+                legs[-1]["seen"] = past[0][:3]
     for tier in TIERS:
         pool = [x for x in legs if x["rate"] >= tier]
         pool.sort(key=lambda x: (math.log(x["prob"]) / math.log(x["dec"]), x["z"]), reverse=True)
@@ -75,6 +78,7 @@ def pick_safe(data, odds, today, skip):
             if found:
                 best = max(found, key=lambda c: (math.prod(x["prob"] for x in c), sum(x["z"] for x in c)))
                 return {"date": today, "tier": round(tier * 100),
+                        "reference": any("seen" in x for x in best),
                         "same_game": len({x["game"] for x in best}) < k,
                         "odds": round((math.prod(x["dec"] for x in best) - 1) * 100),
                         "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
@@ -103,6 +107,23 @@ def main():
     odds_file = ROOT / "data" / "odds.json"
     odds = json.loads(odds_file.read_text()) if odds_file.exists() else {"players": {}}
     today = datetime.now(ZoneInfo("America/New_York")).date().isoformat()
+    log = reference.record(odds)
+    reference.grade(log, data, value)
+    (ROOT / "site" / "log.json").write_text(json.dumps(reference.summary(log), separators=(",", ":")))
+    # out of credits: pick from today's schedule using prices seen earlier
+    ref = {}
+    if odds.get("out_month") == today[:7]:
+        try:
+            ref = reference.build(log, data, odds, today, reference.schedule(today))
+        except Exception as e:
+            print("::warning::Reference odds unavailable:", e)
+    (ROOT / "site" / "reference.json").write_text(json.dumps(ref, separators=(",", ":")))
+    if ref:
+        odds = ref
+        # only games that have not tipped off can be picked
+        pickable = {**ref, "players": {n: o for n, o in ref["players"].items() if not o["started"]}}
+    else:
+        pickable = odds
     skip = injured()
     OUT.parent.mkdir(exist_ok=True)
     for filename, picker in (("safe.json", pick_safe),):
@@ -112,7 +133,7 @@ def main():
             if day["result"] == "pending":
                 grade(day, data)
         if not any(d["date"] == today for d in history):   # one pick a day, never rewritten
-            new = picker(data, odds, today, skip or set())
+            new = picker(data, pickable, today, skip or set())
             if new:
                 new["injuries_checked"] = skip is not None
                 history.insert(0, new)
@@ -121,7 +142,8 @@ def main():
         have = any(d["date"] == today for d in history)
         games = any(o["date"] == today for o in odds["players"].values())
         reason = "" if have else ("Not enough legs met the rules to reach +100 with 4 to 7 players, even at the 80% floor."
-                                  if games else "No odds were available for today when this ran.")
+                                  if games else "No past DraftKings lines match today's games." if ref
+                                  else "No odds were available for today when this ran.")
         (ROOT / "site" / "status.json").write_text(json.dumps({"date": today, "reason": reason}))
         path.write_text(json.dumps(history, indent=1))
         (ROOT / "site" / filename).write_text(json.dumps(history))
