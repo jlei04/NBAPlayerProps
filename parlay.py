@@ -90,7 +90,7 @@ def grade(day, data):
         if row:
             leg["actual"] = value(row, col, leg["stat"])
             leg["result"] = "won" if leg["actual"] >= leg["line"] else "lost"
-        elif data["through"] >= day["date"]:
+        elif data["through"] >= day["date"] and day["date"] not in data.get("open_dates", []):
             leg["result"] = "void"      # did not play
     res = [leg.get("result") for leg in day["legs"]]
     if "lost" in res:
