@@ -17,7 +17,8 @@ EXCLUDE_GAMES = {401909456}  # 2026-12-11 BOS vs SA
 TEAMS = set("ATL BKN BOS CHA CHI CLE DAL DEN DET GS HOU IND LAC LAL MEM MIA MIL MIN NO NY OKC ORL PHI PHX POR SA SAC TOR UTAH WSH".split())
 STATS = {"min": "minutes", "pts": "points", "reb": "rebounds", "ast": "assists",
          "fgm": "field_goals_made", "fga": "field_goals_attempted",
-         "tpm": "three_point_field_goals_made", "tpa": "three_point_field_goals_attempted"}
+         "tpm": "three_point_field_goals_made", "tpa": "three_point_field_goals_attempted",
+         "pf": "fouls"}
 
 def load():
     with urllib.request.urlopen(URL, timeout=120) as r:
@@ -66,7 +67,7 @@ def box_score(game_id, day, sides):
                 "player": a["athlete"]["displayName"], "team": team, "opp": opp, "home": home,
                 "min": int(stat["MIN"]), "pts": int(stat["PTS"]), "reb": int(stat["REB"]),
                 "ast": int(stat["AST"]), "fgm": int(fgm), "fga": int(fga),
-                "tpm": int(tpm), "tpa": int(tpa)})
+                "tpm": int(tpm), "tpa": int(tpa), "pf": int(stat["PF"])})
         # guards against a half-filled or misread box score
         if scored != score:
             raise ValueError(f"{team} players add to {scored} points, final score is {score}")
