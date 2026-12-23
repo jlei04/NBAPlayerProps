@@ -13,6 +13,15 @@ MARKETS = {          # 1 credit each per game
     "player_assists_alternate": "AST",
     "player_threes_alternate": "3PM",
 }
+# PRA is pulled only on these days to save credits (0 = Monday ... 6 = Sunday)
+PRA_DAYS = {0, 2, 4}                      # Monday, Wednesday, Friday
+PRA_MARKET = "player_points_rebounds_assists_alternate"
+
+def markets_for(now):
+    """The markets to pull on this New York day."""
+    extra = {PRA_MARKET: "PRA"} if now.astimezone(NY).weekday() in PRA_DAYS else {}
+    return {**MARKETS, **extra}
+
 BASE = "https://api.the-odds-api.com/v4/sports"
 OUT = Path(__file__).parent / "data" / "odds.json"
 NY = ZoneInfo("America/New_York")
@@ -58,6 +67,7 @@ def main(now=None):
     now = now or datetime.now(timezone.utc)
     today = now.astimezone(NY).date().isoformat()
     month = today[:7]
+    markets = markets_for(now)
     store = json.loads(OUT.read_text()) if OUT.exists() else {}
     store.setdefault("players", {})
     # games already paid for today are skipped, so a re-run only fills in gaps
@@ -82,16 +92,16 @@ def main(now=None):
             start = datetime.fromisoformat(ev["commence_time"].replace("Z", "+00:00"))
             if start <= now or start.astimezone(NY).date().isoformat() != today or ev["id"] in pulled:
                 continue
-            if used + len(MARKETS) > CAP:
+            if used + len(markets) > CAP:
                 raise OutOfCredits
             data, head = get(f"/basketball_nba/events/{ev['id']}/odds",
-                             bookmakers="draftkings", markets=",".join(MARKETS),
+                             bookmakers="draftkings", markets=",".join(markets),
                              oddsFormat="american")
             used = int(float(head["x-requests-used"]))
             found = {}
             for book in data.get("bookmakers", []):
                 for m in book["markets"]:
-                    stat = MARKETS.get(m["key"])
+                    stat = markets.get(m["key"])
                     for o in m["outcomes"]:
                         if stat and o["name"] == "Over" and o["price"] >= MIN_PRICE:
                             # Over 14.5 is the same as "15+"
@@ -107,7 +117,7 @@ def main(now=None):
                 print(f"No DraftKings lines yet for {game}")
         store.pop("last_run", None)
         store.pop("out_month", None)
-        if used + len(MARKETS) > CAP:
+        if used + len(markets) > CAP:
             store["out_month"] = month
     except OutOfCredits:
         store["out_month"] = month              # keep the last odds we have

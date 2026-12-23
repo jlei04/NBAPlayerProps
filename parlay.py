@@ -17,6 +17,12 @@ INJURIES = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injurie
 ROOT = Path(__file__).parent
 OUT = ROOT / "data" / "safe.json"
 
+def value(row, col, stat):
+    """A player's number for one stat in one game. PRA is points + rebounds + assists."""
+    if stat == "PRA":
+        return row[col("pts")] + row[col("reb")] + row[col("ast")]
+    return row[col(STATS[stat])]
+
 def norm(s):
     return re.sub("[^a-z]", "", unicodedata.normalize("NFD", s).lower())
 
@@ -43,7 +49,7 @@ def pick_safe(data, odds, today, skip):
         game = spreads.get(o["game"], {})
         spread = game.get("spread") if game.get("date") == today else None
         for stat, line, price in o["legs"]:
-            v = [r[col(STATS[stat])] for r in p["g"]]
+            v = [value(r, col, stat) for r in p["g"]]
             n = len(v)
             if n < MIN_GAMES:
                 continue
@@ -51,7 +57,7 @@ def pick_safe(data, odds, today, skip):
             sd = math.sqrt(sum((x - avg) ** 2 for x in v) / n)
             z = (avg - line) / (sd or 1)          # buffer, comparable across stats
             hit = sum(x >= line for x in v)
-            last = v and [r[col(STATS[stat])] >= line for r in p["g"][:10]]
+            last = [x >= line for x in v[:10]]
             if z < MIN_BUFFER or hit / n < TIERS[-1] or sum(last) / len(last) < MIN_L10:
                 continue
             dec = 1 + (100 / -price if price < 0 else price / 100)
@@ -82,7 +88,7 @@ def grade(day, data):
     for leg in day["legs"]:
         row = games.get(norm(leg["player"]), {}).get(day["date"])
         if row:
-            leg["actual"] = row[col(STATS[leg["stat"]])]
+            leg["actual"] = value(row, col, leg["stat"])
             leg["result"] = "won" if leg["actual"] >= leg["line"] else "lost"
         elif data["through"] >= day["date"]:
             leg["result"] = "void"      # did not play
