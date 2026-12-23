@@ -1,9 +1,6 @@
 name: Update stats
 on:
-  schedule:
-    - cron: "17 6 * * *"             # 6:17 AM New York time: stats and odds
-      timezone: "America/New_York"
-  workflow_dispatch:
+  workflow_dispatch:                 # started daily by cron-job.org, or by hand
   push:
     branches: [main]
 permissions:
