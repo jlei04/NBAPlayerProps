@@ -1,5 +1,60 @@
 [
  {
+  "date": "2026-12-23",
+  "tier": 95,
+  "same_game": false,
+  "odds": 104,
+  "chance": 40,
+  "legs": [
+   {
+    "player": "Karl-Anthony Towns",
+    "stat": "REB",
+    "line": 10,
+    "odds": -551,
+    "game": "Utah Jazz @ New York Knicks",
+    "spread": 7.5,
+    "record": "27/27",
+    "low": 10,
+    "cushion": 3.4
+   },
+   {
+    "player": "Donovan Mitchell",
+    "stat": "AST",
+    "line": 3,
+    "odds": -900,
+    "game": "Cleveland Cavaliers @ Washington Wizards",
+    "spread": 7.5,
+    "record": "29/29",
+    "low": 3,
+    "cushion": 2.2
+   },
+   {
+    "player": "Cameron Boozer",
+    "stat": "REB",
+    "line": 5,
+    "odds": -375,
+    "game": "Toronto Raptors @ Memphis Grizzlies",
+    "spread": 7.5,
+    "record": "17/17",
+    "low": 6,
+    "cushion": 4.0
+   },
+   {
+    "player": "Walker Kessler",
+    "stat": "PRA",
+    "line": 20,
+    "odds": -442,
+    "game": "Denver Nuggets @ Los Angeles Lakers",
+    "spread": 4.5,
+    "record": "27/28",
+    "low": 9,
+    "cushion": 6.2
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-22",
   "tier": 80,
   "same_game": true,
