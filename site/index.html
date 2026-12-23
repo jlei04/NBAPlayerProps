@@ -18,6 +18,7 @@ tr.big td,tr.big td:first-child{background:color-mix(in srgb,#f2c200 32%,var(--b
 tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--bg))}
 #line{width:80px}[hidden]{display:none}
 th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}a{cursor:pointer}
+#warn{border:3px solid var(--accent);font-size:16px}.hist{display:inline-block;background:var(--accent);color:var(--bg);font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:4px}
 </style></head><body>
 <h1>Big Papi Ballers NBA Props Line | Stats Line and Odds Updated Every Day at 6 AM EST</h1><p><b>What is "edge"?</b> Hit rate minus the win rate needed to break even at the odds. Example: -900 needs 90%, so a leg hitting 92% has a +2 edge. <span style="color:#1d8a4a">Green</span> is positive, <span style="color:#d0342c">red</span> is negative. It is based on past games only and is not a prediction or a guarantee.</p>
 <p id="warn" role="status" hidden></p>
@@ -25,13 +26,14 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <p id="note" hidden></p>
 <div id="nopick" hidden style="border:2px solid currentColor;border-radius:8px;padding:12px;margin:8px 0"></div>
 <div class="bar tabs">
-<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button>
+<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button><button data-v="log">Odds log</button>
 </div>
 <div class="bar">
 <input id="q" type="search" placeholder="Search player" aria-label="Search player">
 <select id="team" aria-label="Team"><option value="">All teams</option></select>
 <select id="n" aria-label="Games"><option value="0">Full season</option><option value="10">Last 10 games</option><option value="5">Last 5 games</option></select>
 <select id="stat" aria-label="Stat"><option>PTS</option><option>REB</option><option>AST</option><option>PRA</option><option>3PM</option><option>FGM</option></select>
+<select id="lstat" aria-label="Logged stat" hidden><option value="">All stats</option><option>PTS</option><option>REB</option><option>AST</option><option>PRA</option><option>3PM</option></select>
 <input id="line" type="number" min="0" step="0.5" value="20" aria-label="Line">
 <button id="back" hidden>← All players</button>
 </div>
@@ -76,17 +78,22 @@ function opponent(game,team){
   const [away,home]=String(game||"").split(" @ ").map(n=>ABBR[n.split(" ").pop()]);
   return away===team&&home?"@ "+home:home===team&&away?"vs "+away:"–";
 }
+// once credits run out, every price that was not pulled today is labeled as historical
+const hist='<span class="hist">HISTORICAL DK ODDS</span>';
+const md=d=>d.slice(5).replace("-","/");
+const oddsCell=(odds,seen,old)=>seen?`<b>~ ${price(odds)}</b> ${hist}`:
+  old?`<b>${price(odds)}</b> ${hist}`:price(odds);
 function legRows(){
   const by=new Map(D.players.map(p=>[key(p.name),p])),rows=[];
   for(const [name,o] of Object.entries(O.players)){
     const p=by.get(key(name));
     // normally only the latest pull; once credits run out, each player's last known lines
     if(!p||p.g.length<10||(!isOut()&&o.date!==O.updated))continue;
-    for(const [stat,line,odds] of o.legs){
+    for(const [stat,line,odds,seen] of o.legs){
       const rate=g=>100*g.filter(r=>r[IDX[stat]]>=line).length/g.length,hit=rate(p.g);
       if(hit<80||odds<-1000)continue;
       rows.push({Player:p.name,id:p.id,Team:p.team,Opp:opponent(o.game,p.team),Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
-        "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":o.date,Spread:spreadFor(o.game,o.date)});
+        "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":seen?seen[0][0]:o.date,Seen:seen,Old:isOut()&&o.date!==nyDay(),Spread:spreadFor(o.game,o.date)});
     }
   }
   return rows;
@@ -95,11 +102,11 @@ function drawLegs(){
   const q=norm($("q").value),team=$("team").value;
   const rows=legRows().filter(r=>norm(r.Player).includes(q)&&(!team||r.Team===team))
     .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true})||b.Odds-a.Odds:dir*((a[sort]??-1)-(b[sort]??-1))||b.Odds-a.Odds);
-  $("sub").textContent=O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
+  $("sub").textContent=R.players&&isOut()?`Games on ${R.date}, priced from earlier DraftKings lines. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
   const cols=["Player","Leg","Odds","Hit %","Last 10 %","Edge","Spread","GP","Team","Opp","Odds date"];
   const cell=(c,r)=>{
     if(c==="Player")return `<td><a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r[c])}</a></td>`;
-    if(c==="Odds")return `<td>${price(r[c])}</td>`;
+    if(c==="Odds")return `<td>${oddsCell(r.Odds,r.Seen,r.Old)}</td>`;
     if(c==="Edge")return `<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`;
     if(c==="Hit %"||c==="Last 10 %")return `<td>${r[c].toFixed(0)}%</td>`;
     if(c==="Spread")return `<td>${sp(r[c])}</td>`;
@@ -118,12 +125,43 @@ function drawParlay(){
   $("sub").style.fontWeight="bold";
   for(const i of ["q","team","n","stat","line","back"])$(i).hidden=true;
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
-  const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
+  const done=list.filter(d=>!d.reference&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="10"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    `<tr><td colspan="10"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
     (d.tier<95?`<tr><td colspan="10" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+}
+// every logged DraftKings line; fetched only when the tab is opened
+let G=null;
+const MOST=200; // rows drawn at once, to stay quick on a phone
+function loadLog(){
+  if(G)return;
+  fetch("log.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).catch(()=>({})).then(x=>{G=x;draw()});
+}
+function drawLog(){
+  if(!G){$("sub").textContent="Loading the odds log…";$("t").innerHTML="";return}
+  const by=new Map(D.players.map(p=>[key(p.name),p])),q=norm($("q").value),team=$("team").value,only=$("lstat").value,rows=[];
+  for(const [name,lines] of Object.entries(G)){
+    const p=by.get(key(name));
+    // only legs worth betting: the same rules as the Betting legs tab
+    if(!p||p.g.length<10||!norm(name).includes(q)||(team&&p.team!==team))continue;
+    for(const [stat,line,hit,n,est,last] of lines){
+      const season=100*p.g.filter(r=>r[IDX[stat]]>=line).length/p.g.length;
+      if((only&&stat!==only)||season<80||est<-1000)continue;
+      rows.push({Player:name,id:p.id,Team:p.team,Leg:`${line}+ ${stat}`,stat,line,hit,n,last,
+        "Hit %":season,"Est. price":est,"Hit when offered":n?100*hit/n:null});
+    }
+  }
+  // ties: more games behind the rate first, then by player and leg
+  const tie=(a,b)=>b.n-a.n||a.Player.localeCompare(b.Player)||a.stat.localeCompare(b.stat)||a.line-b.line;
+  rows.sort((a,b)=>(typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true}):dir*((a[sort]??-1)-(b[sort]??-1)))||tie(a,b));
+  $("sub").textContent=`Estimated from past DraftKings prices, not current odds. 10+ games, hit 80%+, -1000 or longer. ${rows.length} legs${rows.length>MOST?`, showing the first ${MOST}. Search a player to narrow it down.`:"."}`;
+  const cols=["Player","Leg","Est. price","Hit %","Hit when offered","Team","Last offered"];
+  $("t").innerHTML="<tr>"+cols.map(c=>c==="Last offered"?`<th>${c}</th>`:`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
+    rows.slice(0,MOST).map(r=>`<tr><td>${r.id?`<a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r.Player)}</a>`:esc(r.Player)}</td><td>${r.Leg}</td>`+
+      `<td><b>~ ${price(r["Est. price"])}</b></td><td>${r["Hit %"].toFixed(0)}%</td>`+
+      `<td>${r.n?`${r.hit} of ${r.n}`:"not graded yet"}</td><td>${esc(r.Team)}</td><td>${md(r.last)}</td></tr>`).join("");
 }
 function draw(){
   $("nopick").hidden=true;
@@ -131,8 +169,9 @@ function draw(){
   const p=D.players.find(x=>x.id===sel),line=$("line").value,stat=$("stat").value;
   const lineOn=(p||view==="hit")&&line!=="";
   $("warn").hidden=!isOut();
-  $("warn").textContent="Real-time odds data is unavailable until the 1st. We are now showing previous game data.";
-  $("n").hidden=!p&&view==="legs";
+  $("warn").innerHTML="<b>HISTORICAL DRAFTKINGS ODDS.</b> Odds credits are used up until the 1st. Prices marked HISTORICAL are from earlier days, and ~ means an estimate. They are not current odds, so check DraftKings before betting.";
+  $("n").hidden=!p&&(view==="legs"||view==="log");
+  $("lstat").hidden=!!p||view!=="log";
   $("back").hidden=!p;$("q").hidden=$("team").hidden=!!p;
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
@@ -147,6 +186,7 @@ function draw(){
     return;
   }
   if(view==="legs")return drawLegs();
+  if(view==="log")return drawLog();
   const help={avg:"per-game averages",hit:`how often each player had ${line||"?"}+ ${stat}`,all:"the highest number each player reached in every game played"};
   $("sub").textContent=`${D.season}, through ${D.through}: ${help[view]}. Tap a name for every game.`;
   const q=norm($("q").value),team=$("team").value,min=view==="avg"?1:5; // hide tiny samples in hit views
@@ -162,14 +202,18 @@ const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
   if(k){dir=k===sort?-dir:(["Player","Team","Opp","Leg"].includes(k)?1:-1);sort=k;draw()}
   if(id){const t=e.target.dataset;if(t.stat){$("stat").value=t.stat;$("line").value=t.line}sel=+id;draw();scrollTo(0,0)}};
-document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"?"Hit %":view==="legs"?"Hit %":"PTS";dir=-1;draw()});
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"||view==="legs"?"Hit %":view==="log"?"Hit %":"PTS";if(view==="log")loadLog();dir=-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
-["q","team","n","stat","line"].forEach(i=>$(i).oninput=draw);
+["q","team","n","stat","line","lstat"].forEach(i=>$(i).oninput=draw);
 let S=[],N={};
 fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{N=x;if(D)draw()}).catch(()=>{});
+fetch("reference.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{R=x;useReference();if(D)draw()}).catch(()=>{});
+// out of credits: show the lines built for that day's schedule instead of the old pulls
+let R={};
+function useReference(){if(R.players&&isOut())O={...O,updated:R.updated,players:R.players,spreads:R.spreads}}
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
-  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{d.players.forEach(p=>p.g.forEach(r=>r[12]=r[4]+r[5]+r[6]));D=d;O=o;
+  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{d.players.forEach(p=>p.g.forEach(r=>r[12]=r[4]+r[5]+r[6]));D=d;O=o;useReference();
   [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>$("team").add(new Option(t,t)));draw()})
   .catch(()=>$("sub").textContent="Could not load data.json.");
 </script></body></html>
