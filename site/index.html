@@ -31,7 +31,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <input id="q" type="search" placeholder="Search player" aria-label="Search player">
 <select id="team" aria-label="Team"><option value="">All teams</option></select>
 <select id="n" aria-label="Games"><option value="0">Full season</option><option value="10">Last 10 games</option><option value="5">Last 5 games</option></select>
-<select id="stat" aria-label="Stat"><option>PTS</option><option>REB</option><option>AST</option><option>3PM</option><option>FGM</option></select>
+<select id="stat" aria-label="Stat"><option>PTS</option><option>REB</option><option>AST</option><option>PRA</option><option>3PM</option><option>FGM</option></select>
 <input id="line" type="number" min="0" step="0.5" value="20" aria-label="Line">
 <button id="back" hidden>← All players</button>
 </div>
@@ -41,7 +41,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let D,O={players:{}},sel=null,view="legs",sort="Odds",dir=-1;
-const IDX={PTS:4,REB:5,AST:6,FGM:7,"3PM":9},STATS=["PTS","REB","AST","3PM","FGM"];
+const IDX={PTS:4,REB:5,AST:6,FGM:7,"3PM":9,PRA:11},STATS=["PTS","REB","AST","PRA","3PM","FGM"];
 const games=p=>+$("n").value?p.g.slice(0,+$("n").value):p.g;
 // a game counts as a hit when the player reaches the line or more
 const hits=g=>g.filter(r=>r[IDX[$("stat").value]]>=+$("line").value).length;
@@ -49,7 +49,7 @@ const hits=g=>g.filter(r=>r[IDX[$("stat").value]]>=+$("line").value).length;
 function summary(p){
   const n=+$("n").value,g=n?p.g.slice(0,n):p.g,s=i=>g.reduce((a,r)=>a+r[i],0);
   const avg=i=>s(i)/g.length,pct=(m,a)=>s(a)?100*s(m)/s(a):null;
-  return {Player:p.name,id:p.id,Team:p.team,GP:g.length,MIN:avg(3),PTS:avg(4),REB:avg(5),AST:avg(6),
+  return {Player:p.name,id:p.id,Team:p.team,GP:g.length,MIN:avg(3),PTS:avg(4),REB:avg(5),AST:avg(6),PRA:avg(11),
     FGM:avg(7),FGA:avg(8),"FG%":pct(7,8),"3PM":avg(9),"3PA":avg(10),"3P%":pct(9,10)};
 }
 const fmt=(k,v)=>v===null?"–":["Player","Team","GP","Hits"].includes(k)?esc(v):k==="Hit %"?v.toFixed(0)+"%":v.toFixed(1);
@@ -101,6 +101,8 @@ function drawLegs(){
   $("t").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
     rows.map(r=>`<tr class="${r.Spread>BIG?"big":""}">`+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
 }
+const recordPct=r=>{const [h,n]=String(r).split("/").map(Number);return n?(100*h/n).toFixed(0)+"%":"–"};
+const avgPRA=name=>{const p=D.players.find(x=>key(x.name)===key(name));return p?(p.g.reduce((a,r)=>a+r[11],0)/p.g.length).toFixed(1):"–"};
 function drawParlay(){
   const list=S;
   const day=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
@@ -112,10 +114,10 @@ function drawParlay(){
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>d.result==="won"||d.result==="lost"),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
-  $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="8"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
-    (d.tier<95?`<tr><td colspan="8" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+  $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
+    `<tr><td colspan="10"><b>${esc(d.date)}</b>: about ${price(d.odds)}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    (d.tier<95?`<tr><td colspan="10" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${price(l.odds)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 function draw(){
   $("nopick").hidden=true;
@@ -134,8 +136,8 @@ function draw(){
   if(p){
     const g=games(p),h=hits(g);
     $("sub").textContent=`${p.name} (${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`);
-    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>FG</th><th>3PT</th></tr>"+
-      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td></tr>`).join("");
+    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>FG</th><th>3PT</th></tr>"+
+      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[11]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td></tr>`).join("");
     return;
   }
   if(view==="legs")return drawLegs();
@@ -144,7 +146,7 @@ function draw(){
   const q=norm($("q").value),team=$("team").value,min=view==="avg"?1:5; // hide tiny samples in hit views
   const rows=D.players.filter(x=>norm(x.name).includes(q)&&(!team||x.team===team)).map(row).filter(r=>r.GP>=min)
     .sort((a,b)=>(typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort]):dir*((a[sort]??-1)-(b[sort]??-1)))||b.GP-a.GP);
-  const cols=view==="avg"?["Player","Team","GP","MIN","PTS","REB","AST","FGM","FGA","FG%","3PM","3PA","3P%"]
+  const cols=view==="avg"?["Player","Team","GP","MIN","PTS","REB","AST","PRA","FGM","FGA","FG%","3PM","3PA","3P%"]
     :view==="hit"?["Player","Team","GP","Hits","Hit %"]:["Player","Team","GP",...STATS];
   const cell=(c,r)=>c==="Player"?`<a data-id="${r.id}">${esc(r[c])}</a>`:view==="all"&&STATS.includes(c)?(r[c]?r[c]+"+":"–"):fmt(c,r[c]);
   $("t").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
@@ -161,7 +163,7 @@ let S=[],N={};
 fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{N=x;if(D)draw()}).catch(()=>{});
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
-  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{D=d;O=o;
+  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{d.players.forEach(p=>p.g.forEach(r=>r[11]=r[4]+r[5]+r[6]));D=d;O=o;
   [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>$("team").add(new Option(t,t)));draw()})
   .catch(()=>$("sub").textContent="Could not load data.json.");
 </script></body></html>
