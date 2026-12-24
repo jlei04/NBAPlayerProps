@@ -15,7 +15,9 @@ for p in data["players"]:
 
 # the log's fourth item is the actual result, so drop it before picking
 odds = {"players": {n: {"date": day, "game": o["game"], "legs": [x[:3] for x in o["legs"]]}
-                    for n, o in log.items()}}
+                    for n, o in log.items()},
+        "spreads": {o["game"]: {"date": day, "spread": o["spread"], "underdog": o.get("underdog", "")}
+                    for o in log.values() if "spread" in o}}
 pick = parlay.pick_safe(before, odds, day, set())
 if not pick:
     sys.exit(f"No qualifying parlay for {day}.")

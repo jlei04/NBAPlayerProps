@@ -14,6 +14,7 @@ TIERS = (1.0, 0.95, 0.90, 0.85, 0.80)   # hit-rate groups, used in this order
 FLOORS = (0.90, 0.80)   # first try 90% and up; if no parlay, start again down to 80%
 MIN_LEGS, MAX_LEGS = 4, 7
 TOP_N, MIN_STARTS = 100, 10  # all-around rank, starts in the last 10
+BLOWOUT = 10        # skip players whose team is an underdog by more than this
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
 STATS = {"PTS": "pts", "REB": "reb", "AST": "ast", "3PM": "tpm"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
@@ -69,7 +70,12 @@ def choose(legs, floor):
     only if taking it would put +100 out of reach."""
     def order(x):
         return (-next(t for t in TIERS if x["rate"] >= t), x["rank"], -x["prob"], -x["z"])
-    pool = sorted((x for x in legs if x["rate"] >= floor), key=order)
+    longest = {}            # same player, stat and hit rate: keep only the longer price
+    for x in legs:
+        k = (x["player"], x["stat"], x["rate"])
+        if x["rate"] >= floor and (k not in longest or x["dec"] > longest[k]["dec"]):
+            longest[k] = x
+    pool = sorted(longest.values(), key=order)
     picked, used, total = [], set(), 1.0
     for i, x in enumerate(pool):
         key = (x["player"], x["stat"])
@@ -92,6 +98,11 @@ def choose(legs, floor):
             break
     return None
 
+def blowout_dog(game, team):
+    """True if this team is the underdog by more than BLOWOUT points. `game` is its spread entry."""
+    dog = game.get("underdog", "")
+    return game.get("spread", 0) > BLOWOUT and reference.TEAM.get(dog.split(" ")[-1]) == team
+
 def pick_safe(data, odds, today, skip):
     """100% legs first, then 95%, then 90%; higher-ranked players first within each."""
     ranks = {norm(x["name"]): x["rank"] for x in ranking(data) if x["eligible"]}
@@ -103,7 +114,11 @@ def pick_safe(data, odds, today, skip):
         if not p or o["date"] != today or norm(name) in skip or norm(name) not in ranks:
             continue
         game = spreads.get(o["game"], {})
-        spread = game.get("spread") if game.get("date") == today else None
+        if game.get("date") != today:
+            game = {}
+        if blowout_dog(game, p["team"]):
+            continue
+        spread = game.get("spread")
         for stat, line, price, *past in o["legs"]:
             v = [value(r, col, stat) for r in p["g"]]
             n = len(v)

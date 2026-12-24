@@ -9,6 +9,13 @@ KEEP = 5        # past prices used per line
 DECAY = 0.7     # each older price counts this much as much as the one after it
 MAX_AGE = 30    # ignore prices older than this many days
 
+# team nickname (last word of the full name) -> the stats source's abbreviation
+TEAM = dict(x.split(":") for x in (
+    "Hawks:ATL Nets:BKN Celtics:BOS Hornets:CHA Bulls:CHI Cavaliers:CLE Mavericks:DAL Nuggets:DEN "
+    "Pistons:DET Warriors:GS Rockets:HOU Pacers:IND Clippers:LAC Lakers:LAL Grizzlies:MEM Heat:MIA "
+    "Bucks:MIL Timberwolves:MIN Pelicans:NO Knicks:NY Thunder:OKC Magic:ORL 76ers:PHI Suns:PHX "
+    "Blazers:POR Spurs:SA Kings:SAC Raptors:TOR Jazz:UTAH Wizards:WSH").split())
+
 def key(name):
     """Name matching between the stats source and DraftKings (same as the page)."""
     s = unicodedata.normalize("NFD", name).lower()
@@ -30,7 +37,14 @@ def record(odds):
             if was is None or was[2] != price:
                 legs[stat, line] = [stat, line, price] + (was[3:] if was else [])
                 changed.add(o["date"])
-        day[name] = {"game": o["game"], "legs": list(legs.values())}
+        entry = {**old, "game": o["game"], "legs": list(legs.values())}
+        game = odds.get("spreads", {}).get(o["game"], {})
+        if game.get("date") == o["date"]:
+            for k in ("spread", "underdog"):
+                if k in game and entry.get(k) != game[k]:
+                    entry[k] = game[k]
+                    changed.add(o["date"])
+        day[name] = entry
     save(log, changed)
     return log
 

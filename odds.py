@@ -44,10 +44,14 @@ def pull_spreads(store, now, today, used):
         start = datetime.fromisoformat(g["commence_time"].replace("Z", "+00:00"))
         if start <= now or start.astimezone(NY).date().isoformat() != today:
             continue                    # skip live lines and other days
-        points = [abs(o["point"]) for b in g.get("bookmakers", []) for m in b["markets"]
-                  if m["key"] == "spreads" for o in m["outcomes"]]
-        if points:
-            spreads[f"{g['away_team']} @ {g['home_team']}"] = {"date": today, "spread": points[0]}
+        sides = [o for b in g.get("bookmakers", []) for m in b["markets"]
+                 if m["key"] == "spreads" for o in m["outcomes"]]
+        if sides:
+            entry = {"date": today, "spread": abs(sides[0]["point"])}
+            dog = [o["name"] for o in sides if o["point"] > 0]   # the side getting points
+            if dog:
+                entry["underdog"] = dog[0]
+            spreads[f"{g['away_team']} @ {g['home_team']}"] = entry
     return int(float(head["x-requests-used"]))
 
 def get(path, **params):
