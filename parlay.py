@@ -41,6 +41,10 @@ def injured():
         print("Injury feed unavailable:", e)
         return None
 
+def healthy(p):
+    """A player's games, leaving out any he left hurt."""
+    return [r for r in p["g"] if r[0] not in p.get("hurt", [])]
+
 def ranking(data):
     """Top players by points + rebounds + assists + threes per game."""
     col = data["cols"].index
@@ -55,7 +59,8 @@ def ranking(data):
         n = len(p["g"])
         if n < 0.7 * len(team_games[p["team"]]):   # must have played 70% of team games
             continue
-        avg = {k: sum(r[col(k)] for r in p["g"]) / n for k in ("pts", "reb", "ast", "tpm")}
+        full = healthy(p) or p["g"]
+        avg = {k: sum(r[col(k)] for r in full) / len(full) for k in ("pts", "reb", "ast", "tpm")}
         rows.append({"name": p["name"], "team": p["team"], "gp": n, **avg, "total": sum(avg.values()),
                      "starts": sum(r[col("gs")] for r in p["g"][:10])})
     rows.sort(key=lambda x: x["total"], reverse=True)
@@ -120,7 +125,7 @@ def pick_safe(data, odds, today, skip):
             continue
         spread = game.get("spread")
         for stat, line, price, *past in o["legs"]:
-            v = [value(r, col, stat) for r in p["g"]]
+            v = [value(r, col, stat) for r in healthy(p)]
             n = len(v)
             if n < MIN_GAMES:
                 continue
@@ -153,9 +158,8 @@ def pick_safe(data, odds, today, skip):
             "result": "pending"}
 
 def protected(date):
-    """Players whose missed legs DraftKings voided that day (Early Exit), from data/protected.json."""
-    f = ROOT / "data" / "protected.json"
-    return {norm(n) for n in (json.loads(f.read_text()).get(date, []) if f.exists() else [])}
+    """Players whose missed legs DraftKings voided that day."""
+    return {n for n, how in reference.early_exits().get(date, {}).items() if how == "protected"}
 
 def grade(day, data):
     col = data["cols"].index
@@ -166,7 +170,7 @@ def grade(day, data):
         if row:
             leg["actual"] = value(row, col, leg["stat"])
             leg["result"] = "won" if leg["actual"] >= leg["line"] else "lost"
-            if leg["result"] == "lost" and norm(leg["player"]) in voided:
+            if leg["result"] == "lost" and reference.key(leg["player"]) in voided:
                 leg["result"] = "void"
         elif data["through"] >= day["date"] and day["date"] not in data.get("open_dates", []):
             leg["result"] = "void"      # did not play

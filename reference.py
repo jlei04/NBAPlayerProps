@@ -21,6 +21,14 @@ def key(name):
     s = unicodedata.normalize("NFD", name).lower()
     return re.sub(r" (jr|sr|ii|iii|iv)$", "", re.sub("[^a-z ]", "", s)).replace(" ", "")
 
+def early_exits():
+    """Games a player left hurt, from data/early_exits.json:
+    {date: {player: "hurt" or "protected"}}. Either way the game is left out of hit rates and
+    averages; "protected" also voids a missed leg (DraftKings Early Exit was taken)."""
+    f = DATA / "early_exits.json"
+    days = json.loads(f.read_text()) if f.exists() else {}
+    return {d: {key(n): how for n, how in names.items()} for d, names in days.items()}
+
 def load():
     return {p.stem[4:]: json.loads(p.read_text()) for p in sorted(DATA.glob("log-*.json"))}
 
@@ -122,11 +130,12 @@ def summary(log):
     """Every logged line for the page's Odds log tab:
     [stat, line, times hit, times graded, estimated price, date last offered]."""
     lines = {}
+    exits = early_exits()
     for day in sorted(log, reverse=True):
         for name, entry in log[day].items():
             for leg in entry["legs"]:
                 row = lines.setdefault(name, {}).setdefault((leg[0], leg[1]), [leg[0], leg[1], 0, 0, []])
-                if len(leg) > 3:
+                if len(leg) > 3 and key(name) not in exits.get(day, {}):
                     row[2] += leg[3] >= leg[1]
                     row[3] += 1
                 if len(row[4]) < KEEP:

@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import pandas as pd
+import reference
 
 SEASON = int(os.getenv("SEASON", "2027"))  # named by end year: 2027 = 2026-27
 URL = ("https://github.com/sportsdataverse/sportsdataverse-data/releases/download/"
@@ -129,11 +130,14 @@ def main():
         games.to_sql("player_games", db, if_exists="replace", index=False)
         db.execute("CREATE UNIQUE INDEX ix_pg ON player_games(game_id, player_id)")
     players = []
+    exits = reference.early_exits()
     for pid, g in games.sort_values(["date", "game_id"], ascending=False).groupby("player_id"):
         first = g.iloc[0]
         players.append({"id": int(pid), "name": first.player, "team": first.team,
             "g": [[r.date, r.opp, int(r.home)] + [int(getattr(r, k)) for k in STATS]
                   for r in g.itertuples()]})
+    for p in players:
+        p["hurt"] = [d for d, names in exits.items() if reference.key(p["name"]) in names]
     data = {"season": f"{SEASON-1}-{str(SEASON)[2:]}", "through": games.date.max(),
             "open_dates": open_dates,  # game days with results still missing
             "cols": ["date", "opp", "home", *STATS], "players": players}
