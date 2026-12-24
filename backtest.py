@@ -22,7 +22,8 @@ pick = parlay.pick_safe(before, odds, day, set())
 if not pick:
     sys.exit(f"No qualifying parlay for {day}.")
 parlay.grade(pick, data)
-print(f"{day}: +{pick['odds']}, {pick['result']}  (injuries NOT checked)")
+paid = f", settles at {pick['settled_odds']:+}" if "settled_odds" in pick else ""
+print(f"{day}: +{pick['odds']}, {pick['result']}{paid}  (injuries NOT checked)")
 for x in pick["legs"]:
     print(f"  #{x['rank']:<3} {x['player']:<24} {x['line']}+ {x['stat']:<4} {x['odds']:>6}  "
           f"{x['record']:>6}  actual {x.get('actual', '-')}  {x.get('result', 'void')}")

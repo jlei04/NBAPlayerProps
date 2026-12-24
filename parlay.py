@@ -31,12 +31,12 @@ def norm(s):
     return re.sub("[^a-z]", "", unicodedata.normalize("NFD", s).lower())
 
 def injured():
-    """Names listed out, doubtful or questionable; None if the feed fails."""
+    """Names listed Out (day-to-day, doubtful and questionable stay in); None if the feed fails."""
     try:
         with urllib.request.urlopen(INJURIES, timeout=30) as r:
             teams = json.load(r)["injuries"]
         return {norm(i["athlete"]["displayName"]) for t in teams for i in t["injuries"]
-                if i["status"].lower() in ("out", "doubtful", "questionable")}
+                if i["status"].lower().startswith("out")}
     except Exception as e:
         print("Injury feed unavailable:", e)
         return None
@@ -152,14 +152,22 @@ def pick_safe(data, odds, today, skip):
             "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob")} for x in best],
             "result": "pending"}
 
+def protected(date):
+    """Players whose missed legs DraftKings voided that day (Early Exit), from data/protected.json."""
+    f = ROOT / "data" / "protected.json"
+    return {norm(n) for n in (json.loads(f.read_text()).get(date, []) if f.exists() else [])}
+
 def grade(day, data):
     col = data["cols"].index
+    voided = protected(day["date"])
     games = {norm(p["name"]): {r[0]: r for r in p["g"]} for p in data["players"]}
     for leg in day["legs"]:
         row = games.get(norm(leg["player"]), {}).get(day["date"])
         if row:
             leg["actual"] = value(row, col, leg["stat"])
             leg["result"] = "won" if leg["actual"] >= leg["line"] else "lost"
+            if leg["result"] == "lost" and norm(leg["player"]) in voided:
+                leg["result"] = "void"
         elif data["through"] >= day["date"] and day["date"] not in data.get("open_dates", []):
             leg["result"] = "void"      # did not play
     res = [leg.get("result") for leg in day["legs"]]
@@ -167,6 +175,10 @@ def grade(day, data):
         day["result"] = "lost"
     elif all(res):
         day["result"] = "won" if "won" in res else "void"
+    if "void" in res:           # a voided leg drops out and the payout shrinks
+        kept = [l["odds"] for l in day["legs"] if l.get("result") != "void"]
+        total = math.prod(1 + (100 / -o if o < 0 else o / 100) for o in kept)
+        day["settled_odds"] = round((total - 1) * 100)
 
 def main():
     data = json.loads((ROOT / "site" / "data.json").read_text())
@@ -197,7 +209,7 @@ def main():
         path = OUT.parent / filename
         history = json.loads(path.read_text()) if path.exists() else []
         for day in history:
-            if day["result"] == "pending":
+            if day["result"] == "pending" or protected(day["date"]):
                 grade(day, data)
         if not any(d["date"] == today for d in history):   # one pick a day, never rewritten
             new = picker(data, pickable, today, skip or set())
