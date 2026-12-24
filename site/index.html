@@ -186,10 +186,11 @@ function draw(){
   if(view==="ranks"&&!p)return drawRanks();
   if(view==="safe"&&!p)return drawParlay();
   if(p){
-    const g=games(p),h=hits(g);
+    const g=games(p),h=hits(g),out=r=>(p.hurt||[]).includes(r[0]);
+    const list=+$("n").value?p.all.slice(0,p.all.indexOf(g[g.length-1])+1):p.all; // injury games shown, not counted
     $("sub").textContent=`${p.name} (${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`);
     $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>FG</th><th>3PT</th><th>PF</th></tr>"+
-      g.map(r=>`<tr class="${lineOn&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[12]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td><td>${r[11]??"–"}</td></tr>`).join("");
+      list.map(r=>`<tr class="${lineOn&&!out(r)&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}${out(r)?" (left hurt, not counted)":""}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[12]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td><td>${r[11]??"–"}</td></tr>`).join("");
     return;
   }
   if(view==="legs")return drawLegs();
@@ -221,7 +222,7 @@ let R={};
 function useReference(){if(R.players&&isOut())O={...O,updated:R.updated,players:R.players,spreads:R.spreads}}
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
-  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{d.players.forEach(p=>p.g.forEach(r=>r[12]=r[4]+r[5]+r[6]));D=d;O=o;useReference();
+  fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{d.players.forEach(p=>{p.g.forEach(r=>r[12]=r[4]+r[5]+r[6]);p.all=p.g;p.g=p.g.filter(r=>!(p.hurt||[]).includes(r[0]))});D=d;O=o;useReference();
   [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>$("team").add(new Option(t,t)));draw()})
   .catch(()=>$("sub").textContent="Could not load data.json.");
 </script></body></html>
