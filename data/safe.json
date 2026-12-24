@@ -15,7 +15,9 @@
     "spread": 7.5,
     "record": "27/27",
     "low": 10,
-    "cushion": 3.4
+    "cushion": 3.4,
+    "actual": 15,
+    "result": "won"
    },
    {
     "player": "Donovan Mitchell",
@@ -26,7 +28,9 @@
     "spread": 7.5,
     "record": "29/29",
     "low": 3,
-    "cushion": 2.2
+    "cushion": 2.2,
+    "actual": 6,
+    "result": "won"
    },
    {
     "player": "Cameron Boozer",
@@ -37,7 +41,9 @@
     "spread": 7.5,
     "record": "17/17",
     "low": 6,
-    "cushion": 4.0
+    "cushion": 4.0,
+    "actual": 5,
+    "result": "won"
    },
    {
     "player": "Walker Kessler",
@@ -48,10 +54,12 @@
     "spread": 4.5,
     "record": "27/28",
     "low": 9,
-    "cushion": 6.2
+    "cushion": 6.2,
+    "actual": 9,
+    "result": "lost"
    }
   ],
-  "result": "pending",
+  "result": "lost",
   "injuries_checked": true
  },
  {
