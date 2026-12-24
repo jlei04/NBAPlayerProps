@@ -26,7 +26,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <p id="note" hidden></p>
 <div id="nopick" hidden style="border:2px solid currentColor;border-radius:8px;padding:12px;margin:8px 0"></div>
 <div class="bar tabs">
-<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="safe">Safe parlay</button><button data-v="log">Odds log</button>
+<button data-v="avg">Averages</button><button data-v="hit">Hit rate</button><button data-v="all">100% lines</button><button data-v="legs">Betting legs</button><button data-v="ranks">Rankings</button><button data-v="safe">Safe parlay</button><button data-v="log">Odds log</button>
 </div>
 <div class="bar">
 <input id="q" type="search" placeholder="Search player" aria-label="Search player">
@@ -163,6 +163,12 @@ function drawLog(){
       `<td><b>~ ${price(r["Est. price"])}</b></td><td>${r["Hit %"].toFixed(0)}%</td>`+
       `<td>${r.n?`${r.hit} of ${r.n}`:"not graded yet"}</td><td>${esc(r.Team)}</td><td>${md(r.last)}</td></tr>`).join("");
 }
+function drawRanks(){
+  for(const i of ["q","team","n","lstat","back"])$(i).hidden=true;
+  $("sub").textContent=RK.length?"Top 100 by points + rebounds + assists + threes per game. Eligible means the player also started all of his last 10 games; the parlay's other rules still apply.":"Rankings are not available yet.";
+  $("t").innerHTML="<tr>"+["Rank","Player","Team","GP","PTS","REB","AST","3PM","Total","Starts (last 10)","Parlay eligible"].map(c=>`<th>${c}</th>`).join("")+"</tr>"+
+    RK.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["pts","reb","ast","tpm","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td><td>${r.eligible?"Yes":"No"}</td></tr>`).join("");
+}
 function draw(){
   $("nopick").hidden=true;
   $("sub").style.fontWeight="";
@@ -177,6 +183,7 @@ function draw(){
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   $("note").hidden=(view!=="legs"&&view!=="safe")||!!p;
   $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available.";
+  if(view==="ranks"&&!p)return drawRanks();
   if(view==="safe"&&!p)return drawParlay();
   if(p){
     const g=games(p),h=hits(g);
@@ -205,7 +212,8 @@ $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"||view==="legs"?"Hit %":view==="log"?"Hit %":"PTS";if(view==="log")loadLog();dir=-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","stat","line","lstat"].forEach(i=>$(i).oninput=draw);
-let S=[],N={};
+let S=[],N={},RK=[];
+fetch("rankings.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{RK=x;if(D&&view==="ranks")draw()}).catch(()=>{});
 fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{N=x;if(D)draw()}).catch(()=>{});
 fetch("reference.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{R=x;useReference();if(D)draw()}).catch(()=>{});
 // out of credits: show the lines built for that day's schedule instead of the old pulls
