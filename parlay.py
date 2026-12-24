@@ -1,7 +1,6 @@
 """Pick one safe parlay a day at +100 or longer and keep a graded history."""
 import json, math, re, unicodedata, urllib.request
 from datetime import datetime
-from itertools import combinations
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import reference
@@ -11,7 +10,9 @@ MIN_GAMES, MIN_L10 = 15, 0.80
 PRIOR = 10          # how many "games" of weight the sportsbook's price gets
 VIG = 0.95          # shave the price's implied chance to remove the book's cut
 TARGET = 2.0        # decimal payout; 2.0 = +100
-TIERS = (1.0, 0.95, 0.90, 0.85, 0.80)   # hit rates to try, strictest first; 80% is the floor
+TIERS = (1.0, 0.95, 0.90, 0.85, 0.80)   # hit-rate groups, used in this order
+FLOORS = (0.90, 0.80)   # first try 90% and up; if no parlay, start again down to 80%
+MIN_LEGS, MAX_LEGS = 4, 7
 TOP_N, MIN_STARTS = 100, 10  # all-around rank, starts in the last 10
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
 STATS = {"PTS": "pts", "REB": "reb", "AST": "ast", "3PM": "tpm"}
@@ -62,15 +63,44 @@ def ranking(data):
 def eligible(data):
     return {norm(x["name"]) for x in ranking(data) if x["eligible"]}
 
+def choose(legs, floor):
+    """Take legs by hit-rate group, then player rank, then highest estimated chance.
+    Only legs at or above the floor are used. A player may appear more than once, but only once per stat. A leg is passed over
+    only if taking it would put +100 out of reach."""
+    def order(x):
+        return (-next(t for t in TIERS if x["rate"] >= t), x["rank"], -x["prob"], -x["z"])
+    pool = sorted((x for x in legs if x["rate"] >= floor), key=order)
+    picked, used, total = [], set(), 1.0
+    for i, x in enumerate(pool):
+        key = (x["player"], x["stat"])
+        if key in used:
+            continue
+        best = {}                       # longest price still open for each other player and stat
+        for y in pool[i + 1:]:
+            k = (y["player"], y["stat"])
+            if k != key and k not in used:
+                best[k] = max(y["dec"], best.get(k, 1.0))
+        room = MAX_LEGS - len(picked) - 1
+        if total * x["dec"] * math.prod(sorted(best.values(), reverse=True)[:room]) < TARGET:
+            continue
+        picked.append(x)
+        used.add(key)
+        total *= x["dec"]
+        if total >= TARGET and len(picked) >= MIN_LEGS:
+            return picked
+        if len(picked) == MAX_LEGS:
+            break
+    return None
+
 def pick_safe(data, odds, today, skip):
-    """Highest hit rate that can reach +100, then fewest legs (4 to 7)."""
-    ok = eligible(data)
+    """100% legs first, then 95%, then 90%; higher-ranked players first within each."""
+    ranks = {norm(x["name"]): x["rank"] for x in ranking(data) if x["eligible"]}
     col = data["cols"].index
     players = {norm(p["name"]): p for p in data["players"]}
     legs, spreads = [], odds.get("spreads", {})
     for name, o in odds["players"].items():
         p = players.get(norm(name))
-        if not p or o["date"] != today or norm(name) in skip or norm(name) not in ok:
+        if not p or o["date"] != today or norm(name) in skip or norm(name) not in ranks:
             continue
         game = spreads.get(o["game"], {})
         spread = game.get("spread") if game.get("date") == today else None
@@ -87,29 +117,25 @@ def pick_safe(data, odds, today, skip):
             if z < MIN_BUFFER or hit / n < TIERS[-1] or sum(last) / len(last) < MIN_L10:
                 continue
             dec = 1 + (100 / -price if price < 0 else price / 100)
-            legs.append({"player": name, "stat": stat, "line": line, "odds": price, "game": o["game"], "spread": spread,
+            legs.append({"player": name, "rank": ranks[norm(name)], "stat": stat, "line": line, "odds": price, "game": o["game"], "spread": spread,
                          "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg - line, 1),
                          "rate": hit / n, "z": z, "dec": dec,
                          "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR)})
             if past:      # estimated from earlier DraftKings prices
                 legs[-1]["seen"] = past[0][:3]
-    for tier in TIERS:
-        pool = [x for x in legs if x["rate"] >= tier]
-        pool.sort(key=lambda x: (math.log(x["prob"]) / math.log(x["dec"]), x["z"]), reverse=True)
-        pool = pool[:30]
-        for k in range(4, 8):
-            found = [c for c in combinations(pool, k)
-                     if len({x["player"] for x in c}) == k and math.prod(x["dec"] for x in c) >= TARGET]
-            if found:
-                best = max(found, key=lambda c: (math.prod(x["prob"] for x in c), sum(x["z"] for x in c)))
-                return {"date": today, "tier": round(tier * 100),
-                        "reference": any("seen" in x for x in best),
-                        "same_game": len({x["game"] for x in best}) < k,
-                        "odds": round((math.prod(x["dec"] for x in best) - 1) * 100),
-                        "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
-                        "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob")} for x in best],
-                        "result": "pending"}
-    return None
+    for floor in FLOORS:
+        best = choose(legs, floor)
+        if best:
+            break
+    if not best:
+        return None
+    return {"date": today, "tier": round(next(t for t in TIERS if min(x["rate"] for x in best) >= t) * 100),
+            "reference": any("seen" in x for x in best),
+            "same_game": len({x["game"] for x in best}) < len(best),
+            "odds": round((math.prod(x["dec"] for x in best) - 1) * 100),
+            "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
+            "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob")} for x in best],
+            "result": "pending"}
 
 def grade(day, data):
     col = data["cols"].index
@@ -167,7 +193,7 @@ def main():
                 print(f"{filename}: no qualifying parlay today.")
         have = any(d["date"] == today for d in history)
         games = any(o["date"] == today for o in odds["players"].values())
-        reason = "" if have else ("Not enough legs met the rules to reach +100 with 4 to 7 players, even at the 80% floor."
+        reason = "" if have else ("Not enough legs met the rules to reach +100 with 4 to 7 legs, even at the 80% floor."
                                   if games else "No past DraftKings lines match today's games." if ref
                                   else "No odds were available for today when this ran.")
         (ROOT / "site" / "status.json").write_text(json.dumps({"date": today, "reason": reason}))
