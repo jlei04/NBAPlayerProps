@@ -42,9 +42,12 @@ def injured():
 def ranking(data):
     """Top players by points + rebounds + assists + threes per game."""
     col = data["cols"].index
+    # A team's schedule is every date someone played against it. Using its own players'
+    # logs would also count games that traded players played for their old teams.
     team_games = {}
     for p in data["players"]:
-        team_games.setdefault(p["team"], set()).update(r[0] for r in p["g"])
+        for r in p["g"]:
+            team_games.setdefault(r[col("opp")], set()).add(r[col("date")])
     rows = []
     for p in data["players"]:
         n = len(p["g"])
