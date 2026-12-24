@@ -12,6 +12,7 @@ PRIOR = 10          # how many "games" of weight the sportsbook's price gets
 VIG = 0.95          # shave the price's implied chance to remove the book's cut
 TARGET = 2.0        # decimal payout; 2.0 = +100
 TIERS = (1.0, 0.95, 0.90, 0.85, 0.80)   # hit rates to try, strictest first; 80% is the floor
+TOP_N, MIN_STARTS = 100, 10  # all-around rank, starts in the last 10
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
 STATS = {"PTS": "pts", "REB": "reb", "AST": "ast", "3PM": "tpm"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
@@ -38,14 +39,35 @@ def injured():
         print("Injury feed unavailable:", e)
         return None
 
+def ranking(data):
+    """Top players by points + rebounds + assists + threes per game."""
+    col = data["cols"].index
+    team_games = {}
+    for p in data["players"]:
+        team_games.setdefault(p["team"], set()).update(r[0] for r in p["g"])
+    rows = []
+    for p in data["players"]:
+        n = len(p["g"])
+        if n < 0.7 * len(team_games[p["team"]]):   # must have played 70% of team games
+            continue
+        avg = {k: sum(r[col(k)] for r in p["g"]) / n for k in ("pts", "reb", "ast", "tpm")}
+        rows.append({"name": p["name"], "team": p["team"], "gp": n, **avg, "total": sum(avg.values()),
+                     "starts": sum(r[col("gs")] for r in p["g"][:10])})
+    rows.sort(key=lambda x: x["total"], reverse=True)
+    return [{**x, "rank": i, "eligible": x["starts"] >= MIN_STARTS} for i, x in enumerate(rows[:TOP_N], 1)]
+
+def eligible(data):
+    return {norm(x["name"]) for x in ranking(data) if x["eligible"]}
+
 def pick_safe(data, odds, today, skip):
     """Highest hit rate that can reach +100, then fewest legs (4 to 7)."""
+    ok = eligible(data)
     col = data["cols"].index
     players = {norm(p["name"]): p for p in data["players"]}
     legs, spreads = [], odds.get("spreads", {})
     for name, o in odds["players"].items():
         p = players.get(norm(name))
-        if not p or o["date"] != today or norm(name) in skip:
+        if not p or o["date"] != today or norm(name) in skip or norm(name) not in ok:
             continue
         game = spreads.get(o["game"], {})
         spread = game.get("spread") if game.get("date") == today else None
@@ -124,6 +146,7 @@ def main():
         pickable = {**ref, "players": {n: o for n, o in ref["players"].items() if not o["started"]}}
     else:
         pickable = odds
+    (ROOT / "site" / "rankings.json").write_text(json.dumps(ranking(data)))
     skip = injured()
     OUT.parent.mkdir(exist_ok=True)
     for filename, picker in (("safe.json", pick_safe),):
