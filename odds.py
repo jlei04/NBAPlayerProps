@@ -6,7 +6,6 @@ from zoneinfo import ZoneInfo
 
 KEY = os.getenv("ODDS_API_KEY")
 CAP = 490            # stop before usage passes this (free plan is 500 a month)
-MIN_PRICE = -1000    # drop anything shorter, e.g. -1200
 MARKETS = {          # 1 credit each per game
     "player_points_alternate": "PTS",
     "player_rebounds_alternate": "REB",
@@ -107,7 +106,7 @@ def main(now=None):
                 for m in book["markets"]:
                     stat = markets.get(m["key"])
                     for o in m["outcomes"]:
-                        if stat and o["name"] == "Over" and o["price"] >= MIN_PRICE:
+                        if stat and o["name"] == "Over":
                             # Over 14.5 is the same as "15+"
                             found.setdefault(o["description"], []).append(
                                 [stat, int(o["point"] // 1) + 1, int(o["price"])])

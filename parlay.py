@@ -15,6 +15,7 @@ FLOORS = (0.90, 0.80)   # first try 90% and up; if no parlay, start again down t
 MIN_LEGS, MAX_LEGS = 4, 7
 TOP_N, MIN_STARTS = 100, 10  # all-around rank, starts in the last 10
 BLOWOUT = 10        # skip players whose team is an underdog by more than this
+MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still saved in the log
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
 STATS = {"PTS": "pts", "REB": "reb", "AST": "ast", "3PM": "tpm"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
@@ -125,6 +126,8 @@ def pick_safe(data, odds, today, skip):
             continue
         spread = game.get("spread")
         for stat, line, price, *past in o["legs"]:
+            if price < MIN_PRICE:
+                continue
             v = [value(r, col, stat) for r in healthy(p)]
             n = len(v)
             if n < MIN_GAMES:
