@@ -1,5 +1,89 @@
 [
  {
+  "date": "2026-12-25",
+  "tier": 95,
+  "reference": false,
+  "same_game": true,
+  "odds": 107,
+  "chance": 36,
+  "legs": [
+   {
+    "player": "Karl-Anthony Towns",
+    "rank": 8,
+    "stat": "PRA",
+    "line": 25,
+    "odds": -900,
+    "game": "San Antonio Spurs @ New York Knicks",
+    "spread": 5.5,
+    "record": "28/28",
+    "low": 29,
+    "cushion": 13.9
+   },
+   {
+    "player": "Karl-Anthony Towns",
+    "rank": 8,
+    "stat": "REB",
+    "line": 10,
+    "odds": -437,
+    "game": "San Antonio Spurs @ New York Knicks",
+    "spread": 5.5,
+    "record": "28/28",
+    "low": 10,
+    "cushion": 3.5
+   },
+   {
+    "player": "Davion Mitchell",
+    "rank": 50,
+    "stat": "PTS",
+    "line": 6,
+    "odds": -1180,
+    "game": "Miami Heat @ Boston Celtics",
+    "spread": 6.5,
+    "record": "29/29",
+    "low": 7,
+    "cushion": 9.3
+   },
+   {
+    "player": "Davion Mitchell",
+    "rank": 50,
+    "stat": "PRA",
+    "line": 15,
+    "odds": -980,
+    "game": "Miami Heat @ Boston Celtics",
+    "spread": 6.5,
+    "record": "29/29",
+    "low": 15,
+    "cushion": 11.8
+   },
+   {
+    "player": "Karl-Anthony Towns",
+    "rank": 8,
+    "stat": "PTS",
+    "line": 12,
+    "odds": -690,
+    "game": "San Antonio Spurs @ New York Knicks",
+    "spread": 5.5,
+    "record": "27/28",
+    "low": 11,
+    "cushion": 9.4
+   },
+   {
+    "player": "Jalen Brunson",
+    "rank": 16,
+    "stat": "PRA",
+    "line": 25,
+    "odds": -930,
+    "game": "San Antonio Spurs @ New York Knicks",
+    "spread": 5.5,
+    "record": "28/29",
+    "low": 23,
+    "cushion": 9.4
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-23",
   "tier": 95,
   "same_game": false,
