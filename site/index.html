@@ -91,7 +91,7 @@ function legRows(){
     if(!p||p.g.length<10||(!isOut()&&o.date!==O.updated))continue;
     for(const [stat,line,odds,seen] of o.legs){
       const rate=g=>100*g.filter(r=>r[IDX[stat]]>=line).length/g.length,hit=rate(p.g);
-      if(hit<80||odds<-1000)continue;
+      if(hit<80||odds<-1200)continue;
       rows.push({Player:p.name,id:p.id,Team:p.team,Opp:opponent(o.game,p.team),Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
         "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":seen?seen[0][0]:o.date,Seen:seen,Old:isOut()&&o.date!==nyDay(),Spread:spreadFor(o.game,o.date)});
     }
@@ -102,7 +102,7 @@ function drawLegs(){
   const q=norm($("q").value),team=$("team").value;
   const rows=legRows().filter(r=>norm(r.Player).includes(q)&&(!team||r.Team===team))
     .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true})||b.Odds-a.Odds:dir*((a[sort]??-1)-(b[sort]??-1))||b.Odds-a.Odds);
-  $("sub").textContent=R.players&&isOut()?`Games on ${R.date}, priced from earlier DraftKings lines. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1000 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
+  $("sub").textContent=R.players&&isOut()?`Games on ${R.date}, priced from earlier DraftKings lines. 10+ games, hit 80%+, odds -1200 or longer. Tap a column to sort.`:O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1200 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
   const cols=["Player","Leg","Odds","Hit %","Last 10 %","Edge","Spread","GP","Team","Opp","Odds date"];
   const cell=(c,r)=>{
     if(c==="Player")return `<td><a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r[c])}</a></td>`;
@@ -148,7 +148,7 @@ function drawLog(){
     if(!p||p.g.length<10||!norm(name).includes(q)||(team&&p.team!==team))continue;
     for(const [stat,line,hit,n,est,last] of lines){
       const season=100*p.g.filter(r=>r[IDX[stat]]>=line).length/p.g.length;
-      if((only&&stat!==only)||season<80||est<-1000)continue;
+      if((only&&stat!==only)||season<80||est<-1200)continue;
       rows.push({Player:name,id:p.id,Team:p.team,Leg:`${line}+ ${stat}`,stat,line,hit,n,last,
         "Hit %":season,"Est. price":est,"Hit when offered":n?100*hit/n:null});
     }
@@ -156,7 +156,7 @@ function drawLog(){
   // ties: more games behind the rate first, then by player and leg
   const tie=(a,b)=>b.n-a.n||a.Player.localeCompare(b.Player)||a.stat.localeCompare(b.stat)||a.line-b.line;
   rows.sort((a,b)=>(typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true}):dir*((a[sort]??-1)-(b[sort]??-1)))||tie(a,b));
-  $("sub").textContent=`Estimated from past DraftKings prices, not current odds. 10+ games, hit 80%+, -1000 or longer. ${rows.length} legs${rows.length>MOST?`, showing the first ${MOST}. Search a player to narrow it down.`:"."}`;
+  $("sub").textContent=`Estimated from past DraftKings prices, not current odds. 10+ games, hit 80%+, -1200 or longer. ${rows.length} legs${rows.length>MOST?`, showing the first ${MOST}. Search a player to narrow it down.`:"."}`;
   const cols=["Player","Leg","Est. price","Hit %","Hit when offered","Team","Last offered"];
   $("t").innerHTML="<tr>"+cols.map(c=>c==="Last offered"?`<th>${c}</th>`:`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
     rows.slice(0,MOST).map(r=>`<tr><td>${r.id?`<a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r.Player)}</a>`:esc(r.Player)}</td><td>${r.Leg}</td>`+
