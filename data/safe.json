@@ -4,7 +4,7 @@
   "tier": 90,
   "reference": false,
   "same_game": true,
-  "odds": 107,
+  "odds": 108,
   "chance": 34,
   "legs": [
    {
@@ -18,6 +18,18 @@
     "record": "30/31",
     "low": 5,
     "cushion": 9.6
+   },
+   {
+    "player": "Wendell Carter Jr",
+    "rank": 95,
+    "stat": "PTS",
+    "line": 6,
+    "odds": -1040,
+    "game": "Toronto Raptors @ Orlando Magic",
+    "spread": 3.5,
+    "record": "27/28",
+    "low": 3,
+    "cushion": 6.0
    },
    {
     "player": "AJ Dybantsa",
@@ -44,18 +56,6 @@
     "cushion": 7.3
    },
    {
-    "player": "Wendell Carter Jr",
-    "rank": 95,
-    "stat": "PTS",
-    "line": 6,
-    "odds": -1040,
-    "game": "Toronto Raptors @ Orlando Magic",
-    "spread": 3.5,
-    "record": "27/28",
-    "low": 3,
-    "cushion": 6.0
-   },
-   {
     "player": "Deni Avdija",
     "rank": 12,
     "stat": "PTS",
@@ -68,32 +68,32 @@
     "cushion": 8.4
    },
    {
-    "player": "Julius Randle",
-    "rank": 20,
+    "player": "Trae Young",
+    "rank": 36,
     "stat": "PTS",
-    "line": 15,
-    "odds": -680,
-    "game": "New Orleans Pelicans @ Brooklyn Nets",
-    "spread": 2.5,
-    "record": "27/30",
-    "low": 10,
-    "cushion": 7.1
+    "line": 10,
+    "odds": -1020,
+    "game": "Portland Trail Blazers @ Washington Wizards",
+    "spread": 5.5,
+    "record": "29/31",
+    "low": 0,
+    "cushion": 7.3
    },
    {
-    "player": "Keyonte George",
-    "rank": 23,
-    "stat": "PTS",
-    "line": 12,
-    "odds": -900,
-    "game": "Indiana Pacers @ Utah Jazz",
+    "player": "Miles Bridges",
+    "rank": 58,
+    "stat": "REB",
+    "line": 4,
+    "odds": -598,
+    "game": "Phoenix Suns @ Dallas Mavericks",
     "spread": 3.5,
-    "record": "27/30",
-    "low": 7,
-    "cushion": 8.3
+    "record": "28/30",
+    "low": 3,
+    "cushion": 2.5
    }
   ],
   "result": "pending",
-  "injuries_checked": true
+  "injuries_checked": false
  },
  {
   "date": "2026-12-25",
