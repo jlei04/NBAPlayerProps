@@ -130,7 +130,8 @@ function drawLegs(){
 const recordPct=r=>{const [h,n]=String(r).split("/").map(Number);return n?(100*h/n).toFixed(0)+"%":"–"};
 const avgPRA=name=>{const p=D.players.find(x=>key(x.name)===key(name));return p?(p.g.reduce((a,r)=>a+r[12],0)/p.g.length).toFixed(1):"–"};
 function drawParlay(){
-  const list=S;
+  // picks saved before ranks were stored show today's rank with a star
+  const list=S,now=new Map(RK.map(x=>[key(x.name),x.rank]));
   const day=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const none=N.date===day&&!!N.reason&&!list.some(d=>d.date===day);
   $("nopick").hidden=!none;
@@ -140,10 +141,10 @@ function drawParlay(){
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>!d.reference&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
-  $("t").innerHTML=`<tr><th>Player</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="10"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
-    (d.tier<95?`<tr><td colspan="10" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+  $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
+    `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    (d.tier<95?`<tr><td colspan="11" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
 }
 // every logged DraftKings line; fetched only when the tab is opened
 let G=null;
@@ -196,7 +197,7 @@ function draw(){
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   $("note").hidden=(view!=="legs"&&view!=="safe")||!!p;
   $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available."
-    +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then player rank (top 100; a dash means unranked), then estimated chance. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries or blowout risk. Tap the Betting legs tab to return to this order.":"");
+    +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then player rank (top 100; a dash means unranked), then estimated chance. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries or blowout risk. Tap the Betting legs tab to return to this order.":"<br>Rank is the player's rank on the day of the pick. A star marks today's rank, for older picks saved without one; a dash means not in the top 100.");
   if(view==="ranks"&&!p)return drawRanks();
   if(view==="safe"&&!p)return drawParlay();
   if(p){
@@ -228,7 +229,7 @@ document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","stat","line","lstat"].forEach(i=>$(i).oninput=draw);
 let S=[],N={},RK=[];
-fetch("rankings.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{RK=x;if(D&&(view==="ranks"||view==="legs"))draw()}).catch(()=>{});
+fetch("rankings.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{RK=x;if(D&&(view==="ranks"||view==="legs"||view==="safe"))draw()}).catch(()=>{});
 fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{N=x;if(D)draw()}).catch(()=>{});
 fetch("reference.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{R=x;useReference();if(D)draw()}).catch(()=>{});
 // out of credits: show the lines built for that day's schedule instead of the old pulls
