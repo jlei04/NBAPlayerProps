@@ -1,5 +1,101 @@
 [
  {
+  "date": "2026-12-26",
+  "tier": 90,
+  "reference": false,
+  "same_game": true,
+  "odds": 107,
+  "chance": 34,
+  "legs": [
+   {
+    "player": "Kyshawn George",
+    "rank": 47,
+    "stat": "PTS",
+    "line": 8,
+    "odds": -860,
+    "game": "Portland Trail Blazers @ Washington Wizards",
+    "spread": 5.5,
+    "record": "30/31",
+    "low": 5,
+    "cushion": 9.6
+   },
+   {
+    "player": "AJ Dybantsa",
+    "rank": 49,
+    "stat": "REB",
+    "line": 4,
+    "odds": -980,
+    "game": "Portland Trail Blazers @ Washington Wizards",
+    "spread": 5.5,
+    "record": "26/27",
+    "low": 2,
+    "cushion": 3.3
+   },
+   {
+    "player": "Duncan Robinson",
+    "rank": 93,
+    "stat": "PTS",
+    "line": 8,
+    "odds": -960,
+    "game": "Detroit Pistons @ Chicago Bulls",
+    "spread": 3.5,
+    "record": "22/23",
+    "low": 6,
+    "cushion": 7.3
+   },
+   {
+    "player": "Wendell Carter Jr",
+    "rank": 95,
+    "stat": "PTS",
+    "line": 6,
+    "odds": -1040,
+    "game": "Toronto Raptors @ Orlando Magic",
+    "spread": 3.5,
+    "record": "27/28",
+    "low": 3,
+    "cushion": 6.0
+   },
+   {
+    "player": "Deni Avdija",
+    "rank": 12,
+    "stat": "PTS",
+    "line": 15,
+    "odds": -1120,
+    "game": "Portland Trail Blazers @ Washington Wizards",
+    "spread": 5.5,
+    "record": "26/28",
+    "low": 7,
+    "cushion": 8.4
+   },
+   {
+    "player": "Julius Randle",
+    "rank": 20,
+    "stat": "PTS",
+    "line": 15,
+    "odds": -680,
+    "game": "New Orleans Pelicans @ Brooklyn Nets",
+    "spread": 2.5,
+    "record": "27/30",
+    "low": 10,
+    "cushion": 7.1
+   },
+   {
+    "player": "Keyonte George",
+    "rank": 23,
+    "stat": "PTS",
+    "line": 12,
+    "odds": -900,
+    "game": "Indiana Pacers @ Utah Jazz",
+    "spread": 3.5,
+    "record": "27/30",
+    "low": 7,
+    "cushion": 8.3
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-25",
   "tier": 95,
   "reference": false,
