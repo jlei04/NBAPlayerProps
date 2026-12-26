@@ -42,7 +42,9 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let D,O={players:{}},sel=null,view="legs",sort="Hit %",dir=-1;
+let D,O={players:{}},sel=null,view="legs",sort="Next",dir=1;
+// hit-rate groups, matching TIERS in parlay.py
+const TIERS=[100,95,90,85,80],tier=h=>TIERS.findIndex(t=>h>=t);
 const IDX={PTS:4,REB:5,AST:6,FGM:7,"3PM":9,PRA:12},STATS=["PTS","REB","AST","PRA","3PM","FGM"];
 const games=p=>+$("n").value?p.g.slice(0,+$("n").value):p.g;
 // a game counts as a hit when the player reaches the line or more
@@ -83,8 +85,16 @@ const hist='<span class="hist">HISTORICAL DK ODDS</span>';
 const md=d=>d.slice(5).replace("-","/");
 const oddsCell=(odds,seen,old)=>seen?`<b>~ ${price(odds)}</b> ${hist}`:
   old?`<b>${price(odds)}</b> ${hist}`:price(odds);
+// the order parlay.py takes legs in: hit-rate group, then rank, then estimated chance, then buffer
+const nextInLine=(a,b)=>tier(a["Hit %"])-tier(b["Hit %"])||(a.Rank??999)-(b.Rank??999)||b.Chance-a.Chance||b.Buffer-a.Buffer;
+// estimated chance and buffer, the same formulas as parlay.py
+function strength(g,stat,line,odds){
+  const v=g.map(r=>r[IDX[stat]]),n=v.length,avg=v.reduce((a,x)=>a+x,0)/n;
+  const sd=Math.sqrt(v.reduce((a,x)=>a+(x-avg)**2,0)/n),dec=1+(odds<0?100/-odds:odds/100);
+  return {Chance:(v.filter(x=>x>=line).length+10*0.95/dec)/(n+10),Buffer:(avg-line)/(sd||1)};
+}
 function legRows(){
-  const by=new Map(D.players.map(p=>[key(p.name),p])),rows=[];
+  const by=new Map(D.players.map(p=>[key(p.name),p])),ranks=new Map(RK.map(x=>[key(x.name),x.rank])),rows=[];
   for(const [name,o] of Object.entries(O.players)){
     const p=by.get(key(name));
     // normally only the latest pull; once credits run out, each player's last known lines
@@ -92,7 +102,7 @@ function legRows(){
     for(const [stat,line,odds,seen] of o.legs){
       const rate=g=>100*g.filter(r=>r[IDX[stat]]>=line).length/g.length,hit=rate(p.g);
       if(hit<80||odds<-1200)continue;
-      rows.push({Player:p.name,id:p.id,Team:p.team,Opp:opponent(o.game,p.team),Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
+      rows.push({Player:p.name,...strength(p.g,stat,line,odds),Rank:ranks.get(key(name))??null,id:p.id,Team:p.team,Opp:opponent(o.game,p.team),Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,
         "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":seen?seen[0][0]:o.date,Seen:seen,Old:isOut()&&o.date!==nyDay(),Spread:spreadFor(o.game,o.date)});
     }
   }
@@ -101,11 +111,14 @@ function legRows(){
 function drawLegs(){
   const q=norm($("q").value),team=$("team").value;
   const rows=legRows().filter(r=>norm(r.Player).includes(q)&&(!team||r.Team===team))
-    .sort((a,b)=>typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true})||b.Odds-a.Odds:dir*((a[sort]??-1)-(b[sort]??-1))||b.Odds-a.Odds);
+    .sort((a,b)=>sort==="Next"?nextInLine(a,b)
+      :sort==="Rank"?dir*((a.Rank??999)-(b.Rank??999))||nextInLine(a,b)
+      :typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true})||b.Odds-a.Odds:dir*((a[sort]??-1)-(b[sort]??-1))||b.Odds-a.Odds);
   $("sub").textContent=R.players&&isOut()?`Games on ${R.date}, priced from earlier DraftKings lines. 10+ games, hit 80%+, odds -1200 or longer. Tap a column to sort.`:O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1200 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
-  const cols=["Player","Leg","Odds","Hit %","Last 10 %","Edge","Spread","GP","Team","Opp","Odds date"];
+  const cols=["Player","Rank","Leg","Odds","Hit %","Last 10 %","Edge","Spread","GP","Team","Opp","Odds date"];
   const cell=(c,r)=>{
     if(c==="Player")return `<td><a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r[c])}</a></td>`;
+    if(c==="Rank")return `<td>${r.Rank??"–"}</td>`;
     if(c==="Odds")return `<td>${oddsCell(r.Odds,r.Seen,r.Old)}</td>`;
     if(c==="Edge")return `<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`;
     if(c==="Hit %"||c==="Last 10 %")return `<td>${r[c].toFixed(0)}%</td>`;
@@ -182,7 +195,8 @@ function draw(){
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   $("note").hidden=(view!=="legs"&&view!=="safe")||!!p;
-  $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available.";
+  $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available."
+    +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then player rank (top 100; a dash means unranked), then estimated chance. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries or blowout risk. Tap the Betting legs tab to return to this order.":"");
   if(view==="ranks"&&!p)return drawRanks();
   if(view==="safe"&&!p)return drawParlay();
   if(p){
@@ -208,13 +222,13 @@ function draw(){
 }
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
-  if(k){dir=k===sort?-dir:(["Player","Team","Opp","Leg"].includes(k)?1:-1);sort=k;draw()}
+  if(k){dir=k===sort?-dir:(["Player","Team","Opp","Leg","Rank"].includes(k)?1:-1);sort=k;draw()}
   if(id){const t=e.target.dataset;if(t.stat){$("stat").value=t.stat;$("line").value=t.line}sel=+id;draw();scrollTo(0,0)}};
-document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="hit"||view==="legs"?"Hit %":view==="log"?"Hit %":"PTS";if(view==="log")loadLog();dir=-1;draw()});
+document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="legs"?"Next":view==="hit"||view==="log"?"Hit %":"PTS";if(view==="log")loadLog();dir=view==="legs"?1:-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
 ["q","team","n","stat","line","lstat"].forEach(i=>$(i).oninput=draw);
 let S=[],N={},RK=[];
-fetch("rankings.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{RK=x;if(D&&view==="ranks")draw()}).catch(()=>{});
+fetch("rankings.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{RK=x;if(D&&(view==="ranks"||view==="legs"))draw()}).catch(()=>{});
 fetch("status.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{N=x;if(D)draw()}).catch(()=>{});
 fetch("reference.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{R=x;useReference();if(D)draw()}).catch(()=>{});
 // out of credits: show the lines built for that day's schedule instead of the old pulls
