@@ -17,7 +17,9 @@
     "spread": 5.5,
     "record": "28/28",
     "low": 29,
-    "cushion": 13.9
+    "cushion": 13.9,
+    "actual": 28,
+    "result": "won"
    },
    {
     "player": "Karl-Anthony Towns",
@@ -29,7 +31,9 @@
     "spread": 5.5,
     "record": "28/28",
     "low": 10,
-    "cushion": 3.5
+    "cushion": 3.5,
+    "actual": 11,
+    "result": "won"
    },
    {
     "player": "Davion Mitchell",
@@ -41,7 +45,9 @@
     "spread": 6.5,
     "record": "29/29",
     "low": 7,
-    "cushion": 9.3
+    "cushion": 9.3,
+    "actual": 4,
+    "result": "lost"
    },
    {
     "player": "Davion Mitchell",
@@ -53,7 +59,9 @@
     "spread": 6.5,
     "record": "29/29",
     "low": 15,
-    "cushion": 11.8
+    "cushion": 11.8,
+    "actual": 9,
+    "result": "lost"
    },
    {
     "player": "Karl-Anthony Towns",
@@ -65,7 +73,9 @@
     "spread": 5.5,
     "record": "27/28",
     "low": 11,
-    "cushion": 9.4
+    "cushion": 9.4,
+    "actual": 15,
+    "result": "won"
    },
    {
     "player": "Jalen Brunson",
@@ -77,10 +87,12 @@
     "spread": 5.5,
     "record": "28/29",
     "low": 23,
-    "cushion": 9.4
+    "cushion": 9.4,
+    "actual": 44,
+    "result": "won"
    }
   ],
-  "result": "pending",
+  "result": "lost",
   "injuries_checked": true
  },
  {
