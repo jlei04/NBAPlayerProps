@@ -1,5 +1,101 @@
 [
  {
+  "date": "2026-12-27",
+  "tier": 95,
+  "reference": false,
+  "same_game": true,
+  "odds": 123,
+  "chance": 31,
+  "legs": [
+   {
+    "player": "Donovan Mitchell",
+    "rank": 16,
+    "stat": "AST",
+    "line": 3,
+    "odds": -1040,
+    "game": "Washington Wizards @ Cleveland Cavaliers",
+    "spread": 11.5,
+    "record": "30/30",
+    "low": 3,
+    "cushion": 2.2
+   },
+   {
+    "player": "Karl-Anthony Towns",
+    "rank": 9,
+    "stat": "REB",
+    "line": 10,
+    "odds": -410,
+    "game": "Brooklyn Nets @ New York Knicks",
+    "spread": 11.5,
+    "record": "29/29",
+    "low": 10,
+    "cushion": 3.4
+   },
+   {
+    "player": "Jalen Brunson",
+    "rank": 15,
+    "stat": "PTS",
+    "line": 15,
+    "odds": -1180,
+    "game": "Brooklyn Nets @ New York Knicks",
+    "spread": 11.5,
+    "record": "29/30",
+    "low": 13,
+    "cushion": 10.7
+   },
+   {
+    "player": "Karl-Anthony Towns",
+    "rank": 9,
+    "stat": "PTS",
+    "line": 12,
+    "odds": -1200,
+    "game": "Brooklyn Nets @ New York Knicks",
+    "spread": 11.5,
+    "record": "28/29",
+    "low": 11,
+    "cushion": 9.1
+   },
+   {
+    "player": "Brandin Podziemski",
+    "rank": 46,
+    "stat": "PTS",
+    "line": 8,
+    "odds": -1200,
+    "game": "Minnesota Timberwolves @ Golden State Warriors",
+    "spread": 1.5,
+    "record": "28/29",
+    "low": 4,
+    "cushion": 9.2
+   },
+   {
+    "player": "Wendell Carter Jr",
+    "rank": 96,
+    "stat": "PTS",
+    "line": 6,
+    "odds": -1100,
+    "game": "Milwaukee Bucks @ Orlando Magic",
+    "spread": 7.5,
+    "record": "28/29",
+    "low": 3,
+    "cushion": 5.8
+   },
+   {
+    "player": "Alperen Sengun",
+    "rank": 10,
+    "stat": "PTS",
+    "line": 15,
+    "odds": -559,
+    "game": "Oklahoma City Thunder @ Houston Rockets",
+    "spread": 16.5,
+    "record": "26/27",
+    "low": 7,
+    "cushion": 7.5
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-26",
   "tier": 90,
   "reference": false,
