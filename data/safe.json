@@ -17,7 +17,8 @@
     "spread": 5.5,
     "record": "30/31",
     "low": 5,
-    "cushion": 9.6
+    "cushion": 9.6,
+    "result": "void"
    },
    {
     "player": "Wendell Carter Jr",
@@ -29,7 +30,9 @@
     "spread": 3.5,
     "record": "27/28",
     "low": 3,
-    "cushion": 6.0
+    "cushion": 6.0,
+    "actual": 7,
+    "result": "won"
    },
    {
     "player": "AJ Dybantsa",
@@ -41,7 +44,9 @@
     "spread": 5.5,
     "record": "26/27",
     "low": 2,
-    "cushion": 3.3
+    "cushion": 3.3,
+    "actual": 3,
+    "result": "lost"
    },
    {
     "player": "Duncan Robinson",
@@ -53,7 +58,9 @@
     "spread": 3.5,
     "record": "22/23",
     "low": 6,
-    "cushion": 7.3
+    "cushion": 7.3,
+    "actual": 16,
+    "result": "won"
    },
    {
     "player": "Deni Avdija",
@@ -65,7 +72,9 @@
     "spread": 5.5,
     "record": "26/28",
     "low": 7,
-    "cushion": 8.4
+    "cushion": 8.4,
+    "actual": 9,
+    "result": "lost"
    },
    {
     "player": "Trae Young",
@@ -77,7 +86,9 @@
     "spread": 5.5,
     "record": "29/31",
     "low": 0,
-    "cushion": 7.3
+    "cushion": 7.3,
+    "actual": 13,
+    "result": "won"
    },
    {
     "player": "Miles Bridges",
@@ -89,11 +100,14 @@
     "spread": 3.5,
     "record": "28/30",
     "low": 3,
-    "cushion": 2.5
+    "cushion": 2.5,
+    "actual": 5,
+    "result": "won"
    }
   ],
-  "result": "pending",
-  "injuries_checked": false
+  "result": "lost",
+  "injuries_checked": false,
+  "settled_odds": 86
  },
  {
   "date": "2026-12-25",
