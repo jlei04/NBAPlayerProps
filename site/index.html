@@ -129,6 +129,16 @@ function drawLegs(){
 }
 const recordPct=r=>{const [h,n]=String(r).split("/").map(Number);return n?(100*h/n).toFixed(0)+"%":"–"};
 const avgPRA=name=>{const p=D.players.find(x=>key(x.name)===key(name));return p?(p.g.reduce((a,r)=>a+r[12],0)/p.g.length).toFixed(1):"–"};
+// the opponent's rank and record before that game; today's (starred) if it had not played yet
+function oppRank(date,team){
+  const then=(D.ranks||{})[date]?.[team],r=then||(D.ranks_now||{})[team];
+  return r?`#${r[0]}${then?"":"*"} (${r[1]}-${r[2]})`:"–";
+}
+// the opponent's defensive rank and points allowed before that game
+function defRank(date,team){
+  const then=(D.ranks||{})[date]?.[team],r=then||(D.ranks_now||{})[team];
+  return r?.[3]?`#${r[3]}${then?"":"*"} (${r[4].toFixed(1)})`:"–";
+}
 function drawParlay(){
   // picks saved before ranks were stored show today's rank with a star
   const list=S,now=new Map(RK.map(x=>[key(x.name),x.rank]));
@@ -203,9 +213,9 @@ function draw(){
   if(p){
     const g=games(p),h=hits(g),out=r=>(p.hurt||[]).includes(r[0]);
     const list=+$("n").value?p.all.slice(0,p.all.indexOf(g[g.length-1])+1):p.all; // injury games shown, not counted
-    $("sub").textContent=`${p.name} (${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`);
-    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>FG</th><th>3PT</th><th>PF</th></tr>"+
-      list.map(r=>`<tr class="${lineOn&&!out(r)&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}${out(r)?" (left hurt, not counted)":""}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[12]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td><td>${r[11]??"–"}</td></tr>`).join("");
+    $("sub").textContent=`${p.name} (${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`)+". Opp rank is by record and Def rank is by points allowed per game, both going into that game (#1 is best)."+(list.some(r=>!(D.ranks||{})[r[0]]?.[r[1]]&&(D.ranks_now||{})[r[1]])?" A star marks today's rank, used where there was no earlier game.":"");
+    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>Opp rank</th><th>Def rank</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>FG</th><th>3PT</th><th>PF</th></tr>"+
+      list.map(r=>`<tr class="${lineOn&&!out(r)&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}${out(r)?" (left hurt, not counted)":""}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${oppRank(r[0],r[1])}</td><td>${defRank(r[0],r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[12]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td><td>${r[11]??"–"}</td></tr>`).join("");
     return;
   }
   if(view==="legs")return drawLegs();
