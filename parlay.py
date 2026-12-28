@@ -13,7 +13,8 @@ TARGET = 2.0        # decimal payout; 2.0 = +100
 TIERS = (1.0, 0.95, 0.90, 0.85, 0.80)   # hit-rate groups, used in this order
 FLOORS = (0.90, 0.80)   # first try 90% and up; if no parlay, start again down to 80%
 MIN_LEGS, MAX_LEGS = 4, 7
-TOP_N, MIN_STARTS = 100, 10  # all-around rank, starts in the last 10
+TOP_N, MIN_STARTS = 150, 10  # all-around rank, starts in the last 10
+CORE_RANK = 100     # ranks past this sort last within their hit-rate group
 STAR_RANK, STAR_BOOST = 20, 0.02   # small sorting nudge for top-20 players
 BLOWOUT = 10        # skip players whose team is an underdog by more than this
 MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still saved in the log
@@ -66,12 +67,13 @@ def eligible(data):
     return {norm(x["name"]) for x in ranking(data) if x["eligible"]}
 
 def choose(legs, floor):
-    """Take legs by hit-rate group, then estimated chance, nudged up for top-ranked players.
+    """Take legs by hit-rate group, then ranks 1-100 before 101-150, then estimated chance,
+    nudged up for top-ranked players.
     Only legs at or above the floor are used. A player may appear more than once, but only once per stat. A leg is passed over
     only if taking it would put +100 out of reach."""
     def order(x):
         score = x["prob"] + (STAR_BOOST if x["rank"] <= STAR_RANK else 0)
-        return (-next(t for t in TIERS if x["rate"] >= t), -score, x["rank"], -x["z"])
+        return (-next(t for t in TIERS if x["rate"] >= t), x["rank"] > CORE_RANK, -score, x["rank"], -x["z"])
     longest = {}            # same player, stat and hit rate: keep only the longer price
     for x in legs:
         k = (x["player"], x["stat"], x["rate"])
