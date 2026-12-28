@@ -1,5 +1,101 @@
 [
  {
+  "date": "2026-12-28",
+  "tier": 90,
+  "reference": false,
+  "same_game": true,
+  "odds": 132,
+  "chance": 30,
+  "legs": [
+   {
+    "player": "Zion Williamson",
+    "rank": 37,
+    "stat": "PRA",
+    "line": 20,
+    "odds": -1020,
+    "game": "New Orleans Pelicans @ Toronto Raptors",
+    "spread": 4.5,
+    "record": "28/29",
+    "low": 11,
+    "cushion": 11.2
+   },
+   {
+    "player": "Zion Williamson",
+    "rank": 37,
+    "stat": "REB",
+    "line": 3,
+    "odds": -760,
+    "game": "New Orleans Pelicans @ Toronto Raptors",
+    "spread": 4.5,
+    "record": "28/29",
+    "low": 1,
+    "cushion": 2.5
+   },
+   {
+    "player": "Jayson Tatum",
+    "rank": 4,
+    "stat": "PTS",
+    "line": 18,
+    "odds": -1140,
+    "game": "Cleveland Cavaliers @ Boston Celtics",
+    "spread": 10.5,
+    "record": "26/28",
+    "low": 13,
+    "cushion": 9.8
+   },
+   {
+    "player": "Zion Williamson",
+    "rank": 37,
+    "stat": "PTS",
+    "line": 15,
+    "odds": -610,
+    "game": "New Orleans Pelicans @ Toronto Raptors",
+    "spread": 4.5,
+    "record": "27/29",
+    "low": 8,
+    "cushion": 7.7
+   },
+   {
+    "player": "Jeremiah Fears",
+    "rank": 72,
+    "stat": "PRA",
+    "line": 15,
+    "odds": -1100,
+    "game": "New Orleans Pelicans @ Toronto Raptors",
+    "spread": 4.5,
+    "record": "30/33",
+    "low": 8,
+    "cushion": 9.9
+   },
+   {
+    "player": "Miles Bridges",
+    "rank": 71,
+    "stat": "REB",
+    "line": 4,
+    "odds": -610,
+    "game": "Golden State Warriors @ Phoenix Suns",
+    "spread": 9.5,
+    "record": "29/31",
+    "low": 3,
+    "cushion": 2.5
+   },
+   {
+    "player": "Jaden McDaniels",
+    "rank": 58,
+    "stat": "REB",
+    "line": 4,
+    "odds": -610,
+    "game": "Minnesota Timberwolves @ Denver Nuggets",
+    "spread": 5.5,
+    "record": "30/32",
+    "low": 3,
+    "cushion": 2.4
+   }
+  ],
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-27",
   "tier": 95,
   "reference": false,
