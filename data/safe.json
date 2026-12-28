@@ -4,9 +4,33 @@
   "tier": 90,
   "reference": false,
   "same_game": true,
-  "odds": 132,
-  "chance": 30,
+  "odds": 110,
+  "chance": 35,
   "legs": [
+   {
+    "player": "Donovan Mitchell",
+    "rank": 19,
+    "stat": "AST",
+    "line": 3,
+    "odds": -730,
+    "game": "Cleveland Cavaliers @ Boston Celtics",
+    "spread": 10.5,
+    "record": "31/31",
+    "low": 3,
+    "cushion": 2.2
+   },
+   {
+    "player": "Donovan Mitchell",
+    "rank": 19,
+    "stat": "PTS",
+    "line": 15,
+    "odds": -770,
+    "game": "Cleveland Cavaliers @ Boston Celtics",
+    "spread": 10.5,
+    "record": "30/31",
+    "low": 11,
+    "cushion": 10.3
+   },
    {
     "player": "Zion Williamson",
     "rank": 37,
@@ -44,56 +68,20 @@
     "cushion": 9.8
    },
    {
-    "player": "Zion Williamson",
-    "rank": 37,
-    "stat": "PTS",
-    "line": 15,
-    "odds": -610,
-    "game": "New Orleans Pelicans @ Toronto Raptors",
-    "spread": 4.5,
-    "record": "27/29",
-    "low": 8,
-    "cushion": 7.7
-   },
-   {
-    "player": "Jeremiah Fears",
-    "rank": 72,
+    "player": "Donovan Mitchell",
+    "rank": 19,
     "stat": "PRA",
-    "line": 15,
-    "odds": -1100,
-    "game": "New Orleans Pelicans @ Toronto Raptors",
-    "spread": 4.5,
-    "record": "30/33",
-    "low": 8,
-    "cushion": 9.9
-   },
-   {
-    "player": "Miles Bridges",
-    "rank": 71,
-    "stat": "REB",
-    "line": 4,
-    "odds": -610,
-    "game": "Golden State Warriors @ Phoenix Suns",
-    "spread": 9.5,
+    "line": 25,
+    "odds": -479,
+    "game": "Cleveland Cavaliers @ Boston Celtics",
+    "spread": 10.5,
     "record": "29/31",
-    "low": 3,
-    "cushion": 2.5
-   },
-   {
-    "player": "Jaden McDaniels",
-    "rank": 58,
-    "stat": "REB",
-    "line": 4,
-    "odds": -610,
-    "game": "Minnesota Timberwolves @ Denver Nuggets",
-    "spread": 5.5,
-    "record": "30/32",
-    "low": 3,
-    "cushion": 2.4
+    "low": 17,
+    "cushion": 9.7
    }
   ],
   "result": "pending",
-  "injuries_checked": true
+  "injuries_checked": false
  },
  {
   "date": "2026-12-27",
