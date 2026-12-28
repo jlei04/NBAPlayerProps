@@ -22,6 +22,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python build.py
+      - name: Backtest record
+        continue-on-error: true
+        run: python gate.py
       - name: Pull odds
         if: github.event_name != 'push'        # code uploads never spend credits
         continue-on-error: true
