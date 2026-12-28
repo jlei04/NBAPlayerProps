@@ -40,6 +40,7 @@ th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}
 <div class="wrap"><table id="t"></table></div>
 <p>Data: SportsDataverse (from ESPN).</p>
 <script>
+let BT={};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 let D,O={players:{}},sel=null,view="legs",sort="Next",dir=1;
@@ -152,7 +153,7 @@ function drawParlay(){
   for(const i of ["q","team","n","stat","line","back"])$(i).hidden=true;
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>!d.reference&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
-  $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}. No parlay is a sure thing.`;
+  $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}.${BT.from?` Backtest of current rules, ${md(BT.from)} to ${md(BT.to)}: ${BT.won}-${BT.lost}.`:""} No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
     `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
     (d.tier<95?`<tr><td colspan="11" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
@@ -247,6 +248,7 @@ fetch("reference.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{R=
 // out of credits: show the lines built for that day's schedule instead of the old pulls
 let R={};
 function useReference(){if(R.players&&isOut())O={...O,updated:R.updated,players:R.players,spreads:R.spreads}}
+fetch("backtest.json",{cache:"no-cache"}).then(r=>r.ok?r.json():{}).then(x=>{BT=x;if(D&&view==="safe")draw()}).catch(()=>{});
 fetch("safe.json",{cache:"no-cache"}).then(r=>r.ok?r.json():[]).then(x=>{S=x;if(D&&view==="safe")draw()}).catch(()=>{});
 Promise.all([fetch("data.json",{cache:"no-cache"}).then(r=>r.json()),
   fetch("odds.json",{cache:"no-cache"}).then(r=>r.ok?r.json():O).catch(()=>O)]).then(([d,o])=>{d.players.forEach(p=>{p.g.forEach(r=>r[12]=r[4]+r[5]+r[6]);p.all=p.g;p.g=p.g.filter(r=>!(p.hurt||[]).includes(r[0]))});D=d;O=o;useReference();
