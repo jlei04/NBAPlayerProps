@@ -18,6 +18,8 @@ CORE_RANK = 100     # ranks past this sort last within their hit-rate group
 STAR_RANK, STAR_BOOST = 20, 0.02   # small sorting nudge for top-20 players
 BLOWOUT = 10        # skip players whose team is an underdog by more than this
 MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still saved in the log
+NEAR_TIE = 0.01            # chances this close are settled by recent buffer
+RECENT = 10                # games in that recent buffer
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
 STATS = {"PTS": "pts", "REB": "reb", "AST": "ast", "3PM": "tpm"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
@@ -66,20 +68,36 @@ def ranking(data):
 def eligible(data):
     return {norm(x["name"]) for x in ranking(data) if x["eligible"]}
 
+def break_ties(pool, group, score):
+    """Within a group, legs within NEAR_TIE of the best remaining chance are reordered
+    by recent buffer. `pool` is already sorted by group, then chance."""
+    out, rest = [], list(pool)
+    while rest:
+        top = rest[0]
+        n = 1
+        while n < len(rest) and group(rest[n]) == group(top) and score(top) - score(rest[n]) <= NEAR_TIE:
+            n += 1
+        out += sorted(rest[:n], key=lambda x: -x["recent_z"])    # stable: equal buffers keep their order
+        rest = rest[n:]
+    return out
+
 def choose(legs, floor):
     """Take legs by hit-rate group, then ranks 1-100 before 101-150, then estimated chance,
-    nudged up for top-ranked players.
+    nudged up for top-ranked players. Near-equal chances go to the bigger recent buffer.
     Only legs at or above the floor are used. A player may appear more than once, but only once per stat. A leg is passed over
     only if taking it would put +100 out of reach."""
+    def group(x):
+        return (-next(t for t in TIERS if x["rate"] >= t), x["rank"] > CORE_RANK)
+    def score(x):
+        return x["prob"] + (STAR_BOOST if x["rank"] <= STAR_RANK else 0)
     def order(x):
-        score = x["prob"] + (STAR_BOOST if x["rank"] <= STAR_RANK else 0)
-        return (-next(t for t in TIERS if x["rate"] >= t), x["rank"] > CORE_RANK, -score, x["rank"], -x["z"])
+        return (*group(x), -score(x), x["rank"], -x["z"])
     longest = {}            # same player, stat and hit rate: keep only the longer price
     for x in legs:
         k = (x["player"], x["stat"], x["rate"])
         if x["rate"] >= floor and (k not in longest or x["dec"] > longest[k]["dec"]):
             longest[k] = x
-    pool = sorted(longest.values(), key=order)
+    pool = break_ties(sorted(longest.values(), key=order), group, score)
     picked, used, total = [], set(), 1.0
     for i, x in enumerate(pool):
         key = (x["player"], x["stat"])
@@ -137,10 +155,13 @@ def pick_safe(data, odds, today, skip):
             last = [x >= line for x in v[:10]]
             if z < MIN_BUFFER or hit / n < TIERS[-1] or sum(last) / len(last) < MIN_L10:
                 continue
+            r = v[:RECENT]                        # newest games first
+            r_avg = sum(r) / len(r)
+            r_sd = math.sqrt(sum((x - r_avg) ** 2 for x in r) / len(r))
             dec = 1 + (100 / -price if price < 0 else price / 100)
             legs.append({"player": name, "rank": ranks[norm(name)], "stat": stat, "line": line, "odds": price, "game": o["game"], "spread": spread,
                          "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg - line, 1),
-                         "rate": hit / n, "z": z, "dec": dec,
+                         "rate": hit / n, "z": z, "recent_z": (r_avg - line) / (r_sd or 1), "dec": dec,
                          "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR)})
             if past:      # estimated from earlier DraftKings prices
                 legs[-1]["seen"] = past[0][:3]
@@ -155,7 +176,7 @@ def pick_safe(data, odds, today, skip):
             "same_game": len({x["game"] for x in best}) < len(best),
             "odds": round((math.prod(x["dec"] for x in best) - 1) * 100),
             "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
-            "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "dec", "prob")} for x in best],
+            "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "recent_z", "dec", "prob")} for x in best],
             "result": "pending"}
 
 def protected(date):
