@@ -20,6 +20,7 @@ BLOWOUT = 10        # skip players whose team is an underdog by more than this, 
 MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still saved in the log
 NEAR_TIE = 0.01            # chances this close are settled by recent buffer
 RECENT = 10                # games in that recent buffer
+HEAVY, BACKUPS = 3, 2       # a player with this many legs gets this many runner-up legs listed
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
 STATS = {"PTS": "pts", "REB": "reb", "AST": "ast", "3PM": "tpm"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
@@ -81,11 +82,8 @@ def break_ties(pool, group, score):
         rest = rest[n:]
     return out
 
-def choose(legs, floor):
-    """Take legs by hit-rate group, then ranks 1-100 before 101-150, then estimated chance,
-    nudged up for top-ranked players. Near-equal chances go to the bigger recent buffer.
-    Only legs at or above the floor are used. A player may appear more than once, but only once per stat. A leg is passed over
-    only if taking it would put +100 out of reach."""
+def ordered(legs, floor):
+    """Every leg at or above the floor, in the order the parlay takes them."""
     def group(x):
         return (-next(t for t in TIERS if x["rate"] >= t), x["rank"] > CORE_RANK)
     def score(x):
@@ -98,6 +96,14 @@ def choose(legs, floor):
         if x["rate"] >= floor and (k not in longest or x["dec"] > longest[k]["dec"]):
             longest[k] = x
     pool = break_ties(sorted(longest.values(), key=order), group, score)
+    return pool
+
+def choose(legs, floor):
+    """Take legs by hit-rate group, then ranks 1-100 before 101-150, then estimated chance,
+    nudged up for top-ranked players. Near-equal chances go to the bigger recent buffer.
+    Only legs at or above the floor are used. A player may appear more than once, but only once per stat. A leg is passed over
+    only if taking it would put +100 out of reach."""
+    pool = ordered(legs, floor)
     picked, used, total = [], set(), 1.0
     for i, x in enumerate(pool):
         key = (x["player"], x["stat"])
@@ -120,13 +126,33 @@ def choose(legs, floor):
             break
     return None
 
+def runner_ups(legs, picked):
+    """Next legs in line for when one player carries HEAVY or more of the parlay, in case the
+    sportsbook pays under +100 for it. Skips players who already have two or more legs."""
+    count = {}
+    for x in picked:
+        count[x["player"]] = count.get(x["player"], 0) + 1
+    if max(count.values(), default=0) < HEAVY:
+        return []
+    used = {(x["player"], x["stat"]) for x in picked}
+    out, taken = [], {p for p, n in count.items() if n > 1}
+    for x in ordered(legs, FLOORS[-1]):
+        if len(out) < BACKUPS and x["player"] not in taken and (x["player"], x["stat"]) not in used:
+            out.append(x)
+            taken.add(x["player"])
+    return out
+
+def shown(x):
+    """A leg as saved for the page, without the working numbers."""
+    return {a: b for a, b in x.items() if a not in ("rate", "z", "recent_z", "dec", "prob")}
+
 def blowout_dog(game, team):
     """True if this team is the underdog by more than BLOWOUT points. `game` is its spread entry."""
     dog = game.get("underdog", "")
     return game.get("spread", 0) > BLOWOUT and reference.TEAM.get(dog.split(" ")[-1]) == team
 
-def pick_safe(data, odds, today, skip):
-    """100% legs first, then 95%, then 90%; higher-ranked players first within each."""
+def candidates(data, odds, today, skip):
+    """Every leg that passes the rules today."""
     ranks = {norm(x["name"]): x["rank"] for x in ranking(data) if x["eligible"]}
     col = data["cols"].index
     players = {norm(p["name"]): p for p in data["players"]}
@@ -165,6 +191,11 @@ def pick_safe(data, odds, today, skip):
                          "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR)})
             if past:      # estimated from earlier DraftKings prices
                 legs[-1]["seen"] = past[0][:3]
+    return legs
+
+def pick_safe(data, odds, today, skip):
+    """The day's parlay, or None."""
+    legs = candidates(data, odds, today, skip)
     for floor in FLOORS:
         best = choose(legs, floor)
         if best:
@@ -176,7 +207,8 @@ def pick_safe(data, odds, today, skip):
             "same_game": len({x["game"] for x in best}) < len(best),
             "odds": round((math.prod(x["dec"] for x in best) - 1) * 100),
             "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
-            "legs": [{a: b for a, b in x.items() if a not in ("rate", "z", "recent_z", "dec", "prob")} for x in best],
+            "legs": [shown(x) for x in best],
+            "backups": [shown(x) for x in runner_ups(legs, best)],
             "result": "pending"}
 
 def protected(date):
@@ -244,6 +276,10 @@ def main():
                 history.insert(0, new)
             else:
                 print(f"{filename}: no qualifying parlay today.")
+        for day in history:     # add runner-ups to a pick saved without them; its legs stay as they are
+            if day["date"] == today and day["result"] == "pending" and "backups" not in day:
+                legs = candidates(data, pickable, today, skip or set())
+                day["backups"] = [shown(x) for x in runner_ups(legs, day["legs"])]
         have = any(d["date"] == today for d in history)
         games = any(o["date"] == today for o in odds["players"].values())
         reason = "" if have else ("Not enough legs met the rules to reach +100 with 4 to 7 legs, even at the 80% floor."
