@@ -47,6 +47,9 @@ let D,O={players:{}},sel=null,view="legs",sort="Next",dir=1;
 // hit-rate groups, matching TIERS in parlay.py
 const TIERS=[100,95,90,85,80],tier=h=>TIERS.findIndex(t=>h>=t);
 const IDX={PTS:4,REB:5,AST:6,FGM:7,"3PM":9,PRA:12},STATS=["PTS","REB","AST","PRA","3PM","FGM"];
+// "W 118–110": the player's team first. Looked up by opponent, so it stays right after a trade.
+const gameScore=(date,team,opp)=>{const s=D.scores||{},x=s[`${date}|${opp}`],v=x?[x[1],x[0]]:s[`${date}|${team}`];
+  return v?`${v[0]>v[1]?"W":"L"} ${v[0]}–${v[1]}`:"–"};
 const games=p=>+$("n").value?p.g.slice(0,+$("n").value):p.g;
 // a game counts as a hit when the player reaches the line or more
 const hits=g=>g.filter(r=>r[IDX[$("stat").value]]>=+$("line").value).length;
@@ -217,8 +220,8 @@ function draw(){
     const g=games(p),h=hits(g),out=r=>(p.hurt||[]).includes(r[0]);
     const list=+$("n").value?p.all.slice(0,p.all.indexOf(g[g.length-1])+1):p.all; // injury games shown, not counted
     $("sub").textContent=`${p.name} (${p.team}): `+(lineOn?`${line}+ ${stat} in ${h} of ${g.length} games (${(100*h/g.length).toFixed(0)}%)`:`${g.length} games`)+". Opp rank is by record and Def rank is by points allowed per game, both going into that game (#1 is best)."+(list.some(r=>!(D.ranks||{})[r[0]]?.[r[1]]&&(D.ranks_now||{})[r[1]])?" A star marks today's rank, used where there was no earlier game.":"");
-    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>Opp rank</th><th>Def rank</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>FG</th><th>3PT</th><th>PF</th></tr>"+
-      list.map(r=>`<tr class="${lineOn&&!out(r)&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}${out(r)?" (left hurt, not counted)":""}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${oppRank(r[0],r[1])}</td><td>${defRank(r[0],r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[12]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td><td>${r[11]??"–"}</td></tr>`).join("");
+    $("t").innerHTML="<tr><th>Date</th><th>Opp</th><th>Score</th><th>Opp rank</th><th>Def rank</th><th>MIN</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th><th>FG</th><th>3PT</th><th>PF</th></tr>"+
+      list.map(r=>`<tr class="${lineOn&&!out(r)&&r[IDX[stat]]>=+line?"hit":""}"><td>${r[0]}${out(r)?" (left hurt, not counted)":""}</td><td>${r[2]?"vs":"@"} ${esc(r[1])}</td><td>${gameScore(r[0],p.team,r[1])}</td><td>${oppRank(r[0],r[1])}</td><td>${defRank(r[0],r[1])}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td>${r[12]}</td><td>${r[7]}-${r[8]}</td><td>${r[9]}-${r[10]}</td><td>${r[11]??"–"}</td></tr>`).join("");
     return;
   }
   if(view==="legs")return drawLegs();
