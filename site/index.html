@@ -85,8 +85,10 @@ const hist='<span class="hist">HISTORICAL DK ODDS</span>';
 const md=d=>d.slice(5).replace("-","/");
 const oddsCell=(odds,seen,old)=>seen?`<b>~ ${price(odds)}</b> ${hist}`:
   old?`<b>${price(odds)}</b> ${hist}`:price(odds);
-// the order parlay.py takes legs in: hit-rate group, then rank, then estimated chance, then buffer
-const nextInLine=(a,b)=>tier(a["Hit %"])-tier(b["Hit %"])||(a.Rank??999)-(b.Rank??999)||b.Chance-a.Chance||b.Buffer-a.Buffer;
+// the order parlay.py takes legs in: hit-rate group, then ranks 1-100 before the rest, then estimated
+// chance (nudged up for the top 20), then rank, then buffer
+const score=x=>x.Chance+((x.Rank??999)<=20?0.02:0);
+const nextInLine=(a,b)=>tier(a["Hit %"])-tier(b["Hit %"])||((a.Rank??999)>100)-((b.Rank??999)>100)||score(b)-score(a)||(a.Rank??999)-(b.Rank??999)||b.Buffer-a.Buffer;
 // estimated chance and buffer, the same formulas as parlay.py
 function strength(g,stat,line,odds){
   const v=g.map(r=>r[IDX[stat]]),n=v.length,avg=v.reduce((a,x)=>a+x,0)/n;
@@ -189,7 +191,7 @@ function drawLog(){
 }
 function drawRanks(){
   for(const i of ["q","team","n","lstat","back"])$(i).hidden=true;
-  $("sub").textContent=RK.length?"Top 100 by points + rebounds + assists + threes per game. Eligible means the player also started all of his last 10 games; the parlay's other rules still apply.":"Rankings are not available yet.";
+  $("sub").textContent=RK.length?"Top 150 by points + rebounds + assists + threes per game. Eligible means the player also started all of his last 10 games; the parlay's other rules still apply.":"Rankings are not available yet.";
   $("t").innerHTML="<tr>"+["Rank","Player","Team","GP","PTS","REB","AST","3PM","Total","Starts (last 10)","Parlay eligible"].map(c=>`<th>${c}</th>`).join("")+"</tr>"+
     RK.map(r=>`<tr><td>${r.rank}</td><td>${esc(r.name)}</td><td>${esc(r.team)}</td><td>${r.gp}</td>`+["pts","reb","ast","tpm","total"].map(k=>`<td>${r[k].toFixed(1)}</td>`).join("")+`<td>${r.starts}</td><td>${r.eligible?"Yes":"No"}</td></tr>`).join("");
 }
@@ -207,7 +209,7 @@ function draw(){
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   $("note").hidden=(view!=="legs"&&view!=="safe")||!!p;
   $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available."
-    +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then player rank (top 100; a dash means unranked), then estimated chance. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries or blowout risk. Tap the Betting legs tab to return to this order.":"<br>Rank is the player's rank on the day of the pick. A star marks today's rank, for older picks saved without one; a dash means not in the top 100.");
+    +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then players ranked 1–100 ahead of 101–150 and unranked (a dash), then estimated chance with a small boost for the top 20. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries or blowout risk. Tap the Betting legs tab to return to this order.":"<br>Rank is the player's rank on the day of the pick. A star marks today's rank, for older picks saved without one; a dash means not in the top 150.");
   if(view==="ranks"&&!p)return drawRanks();
   if(view==="safe"&&!p)return drawParlay();
   if(p){
