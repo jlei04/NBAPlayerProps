@@ -50,16 +50,10 @@ def healthy(p):
 def ranking(data):
     """Top players by points + rebounds + assists + threes per game."""
     col = data["cols"].index
-    # A team's schedule is every date someone played against it. Using its own players'
-    # logs would also count games that traded players played for their old teams.
-    team_games = {}
-    for p in data["players"]:
-        for r in p["g"]:
-            team_games.setdefault(r[col("opp")], set()).add(r[col("date")])
     rows = []
     for p in data["players"]:
         n = len(p["g"])
-        if n < 0.7 * len(team_games[p["team"]]):   # must have played 70% of team games
+        if n < MIN_GAMES:       # same minimum the legs use
             continue
         full = healthy(p) or p["g"]
         avg = {k: sum(r[col(k)] for r in full) / len(full) for k in ("pts", "reb", "ast", "tpm")}
