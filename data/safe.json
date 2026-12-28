@@ -17,7 +17,9 @@
     "spread": 11.5,
     "record": "30/30",
     "low": 3,
-    "cushion": 2.2
+    "cushion": 2.2,
+    "actual": 5,
+    "result": "won"
    },
    {
     "player": "Karl-Anthony Towns",
@@ -29,7 +31,9 @@
     "spread": 11.5,
     "record": "29/29",
     "low": 10,
-    "cushion": 3.4
+    "cushion": 3.4,
+    "actual": 13,
+    "result": "won"
    },
    {
     "player": "Jalen Brunson",
@@ -41,7 +45,9 @@
     "spread": 11.5,
     "record": "29/30",
     "low": 13,
-    "cushion": 10.7
+    "cushion": 10.7,
+    "actual": 27,
+    "result": "won"
    },
    {
     "player": "Karl-Anthony Towns",
@@ -53,7 +59,9 @@
     "spread": 11.5,
     "record": "28/29",
     "low": 11,
-    "cushion": 9.1
+    "cushion": 9.1,
+    "actual": 24,
+    "result": "won"
    },
    {
     "player": "Brandin Podziemski",
@@ -65,7 +73,9 @@
     "spread": 1.5,
     "record": "28/29",
     "low": 4,
-    "cushion": 9.2
+    "cushion": 9.2,
+    "actual": 12,
+    "result": "won"
    },
    {
     "player": "Wendell Carter Jr",
@@ -77,7 +87,9 @@
     "spread": 7.5,
     "record": "28/29",
     "low": 3,
-    "cushion": 5.8
+    "cushion": 5.8,
+    "actual": 13,
+    "result": "won"
    },
    {
     "player": "Alperen Sengun",
@@ -89,10 +101,12 @@
     "spread": 16.5,
     "record": "26/27",
     "low": 7,
-    "cushion": 7.5
+    "cushion": 7.5,
+    "actual": 36,
+    "result": "won"
    }
   ],
-  "result": "pending",
+  "result": "won",
   "injuries_checked": true
  },
  {
