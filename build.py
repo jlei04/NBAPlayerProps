@@ -138,6 +138,12 @@ def team_ranks(games):
     before = {day: table(score[score.date < day]) for day in sorted(score.date.unique())}
     return before, table(score)
 
+def final_scores(games):
+    """"date|team" -> [team points, opponent points], added up from the player rows."""
+    total = games.groupby(["date", "team", "opp"]).pts.sum()
+    return {f"{d}|{t}": [int(pts), int(total[(d, o, t)])]
+            for (d, t, o), pts in total.items() if (d, o, t) in total.index}
+
 def main():
     games = load()
     extra, open_dates = recent(set(games.game_id), games.date.max())
@@ -157,7 +163,7 @@ def main():
     for p in players:
         p["hurt"] = [d for d, names in exits.items() if reference.key(p["name"]) in names]
     ranks, ranks_now = team_ranks(games)
-    data = {"ranks": ranks, "ranks_now": ranks_now, "season": f"{SEASON-1}-{str(SEASON)[2:]}", "through": games.date.max(),
+    data = {"ranks": ranks, "ranks_now": ranks_now, "scores": final_scores(games), "season": f"{SEASON-1}-{str(SEASON)[2:]}", "through": games.date.max(),
             "open_dates": open_dates,  # game days with results still missing
             "cols": ["date", "opp", "home", *STATS], "players": players}
     (ROOT / "site" / "data.json").write_text(json.dumps(data, separators=(",", ":")))
