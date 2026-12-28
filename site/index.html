@@ -145,6 +145,8 @@ function defRank(date,team){
   const then=(D.ranks||{})[date]?.[team],r=then||(D.ranks_now||{})[team];
   return r?.[3]?`#${r[3]}${then?"":"*"} (${r[4].toFixed(1)})`:"–";
 }
+// shown when one player carries much of a parlay: legs to add if the sportsbook pays under +100
+const footnote=d=>(d.backups||[]).length?`<tr><td colspan="11" style="text-align:left;white-space:normal"><strong>Runner-up legs:</strong> one player carries three or more legs here. If your slip pays less than +100, add: ${d.backups.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${price(l.odds)}, ${l.record})`).join("; then ")}.</td></tr>`:"";
 function drawParlay(){
   // picks saved before ranks were stored show today's rank with a star
   const list=S,now=new Map(RK.map(x=>[key(x.name),x.rank]));
@@ -160,7 +162,7 @@ function drawParlay(){
   $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
     `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
     (d.tier<95?`<tr><td colspan="11" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")).join("");
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)).join("");
 }
 // every logged DraftKings line; fetched only when the tab is opened
 let G=null;
