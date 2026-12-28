@@ -16,7 +16,7 @@ MIN_LEGS, MAX_LEGS = 4, 7
 TOP_N, MIN_STARTS = 150, 10  # all-around rank, starts in the last 10
 CORE_RANK = 100     # ranks past this sort last within their hit-rate group
 STAR_RANK, STAR_BOOST = 20, 0.02   # small sorting nudge for top-20 players
-BLOWOUT = 10        # skip players whose team is an underdog by more than this
+BLOWOUT = 10        # skip players whose team is an underdog by more than this, unless top STAR_RANK
 MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still saved in the log
 NEAR_TIE = 0.01            # chances this close are settled by recent buffer
 RECENT = 10                # games in that recent buffer
@@ -138,7 +138,7 @@ def pick_safe(data, odds, today, skip):
         game = spreads.get(o["game"], {})
         if game.get("date") != today:
             game = {}
-        if blowout_dog(game, p["team"]):
+        if blowout_dog(game, p["team"]) and ranks[norm(name)] > STAR_RANK:
             continue
         spread = game.get("spread")
         for stat, line, price, *past in o["legs"]:
