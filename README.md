@@ -24,3 +24,9 @@ NBA player stats (PTS, REB, AST, FG, 3PT) for 2026-27, rebuilt daily. Free: GitH
 
 ## Query the database
     sqlite3 nba.db "select player, avg(pts) p from player_games group by player_id having count(*)>=10 order by p desc limit 10"
+
+## Changing the parlay rules
+
+After editing `parlay.py`, run `python build.py` and then `python gate.py`.
+It warns if the backtest wins fewer than 4 of every 6 days. Nothing is blocked.
+The GitHub workflow shows the same warning on the run for an upload.
