@@ -22,6 +22,7 @@ WEAK_WIN = 0.30     # leave out teams winning less than this, unless no parlay c
 MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still saved in the log
 NEAR_TIE = 0.01            # chances this close are settled by recent buffer
 RECENT = 10                # games in that recent buffer
+LAST_HITS = 3              # skip a leg missed in any of the player's last this-many games
 HEAVY, BACKUPS = 3, 2       # a player with this many legs gets this many runner-up legs listed
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations (or the Poisson equivalent)
 POISSON_REB = 3             # rebound lines this low, and every 3PM line, use the Poisson model
@@ -231,6 +232,8 @@ def candidates(data, odds, today, skip):
             z = model(v, stat, line)[1]           # buffer, comparable across stats
             hit = sum(x >= line for x in v)
             last = [x >= line for x in v[:10]]
+            if not all(last[:LAST_HITS]):
+                continue
             if z < MIN_BUFFER or hit / n < TIERS[-1] or sum(last) / len(last) < MIN_L10:
                 continue
             r = v[:RECENT]                        # newest games first
