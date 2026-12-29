@@ -1,6 +1,7 @@
 """Pick one safe parlay a day at +100 or longer and keep a graded history."""
 import json, math, re, unicodedata, urllib.request
 from datetime import datetime
+from statistics import NormalDist
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import reference
@@ -22,7 +23,8 @@ MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still sa
 NEAR_TIE = 0.01            # chances this close are settled by recent buffer
 RECENT = 10                # games in that recent buffer
 HEAVY, BACKUPS = 3, 2       # a player with this many legs gets this many runner-up legs listed
-MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations
+MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations (or the Poisson equivalent)
+POISSON_REB = 3             # rebound lines this low, and every 3PM line, use the Poisson model
 STATS = {"PTS": "pts", "REB": "reb", "AST": "ast", "3PM": "tpm"}
 INJURIES = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries"
 ROOT = Path(__file__).parent
@@ -33,6 +35,25 @@ def value(row, col, stat):
     if stat == "PRA":
         return row[col("pts")] + row[col("reb")] + row[col("ast")]
     return row[col(STATS[stat])]
+
+def mean_sd(v):
+    avg = sum(v) / len(v)
+    return avg, math.sqrt(sum((x - avg) ** 2 for x in v) / len(v))
+
+def model(v, stat, line):
+    """(chance of reaching `line`, buffer in standard deviations) from a player's game values.
+    Low-count legs use Poisson, which has no negative values; its buffer is the normal
+    z-score with the same chance, so MIN_BUFFER means the same thing for both."""
+    avg, sd = mean_sd(v)
+    if stat == "3PM" or (stat == "REB" and line <= POISSON_REB):
+        term, below = math.exp(-avg), 0.0
+        for k in range(math.ceil(line)):          # P(X < line)
+            below += term
+            term *= avg / (k + 1)
+        p = 1 - below
+        return p, NormalDist().inv_cdf(min(max(p, 1e-9), 1 - 1e-9))
+    # normal: the half step is because stats are whole numbers (8+ means above 7.5)
+    return NormalDist().cdf((avg - line + 0.5) / (sd or 1)), (avg - line) / (sd or 1)
 
 def norm(s):
     return re.sub("[^a-z]", "", unicodedata.normalize("NFD", s).lower())
@@ -193,19 +214,16 @@ def candidates(data, odds, today, skip):
             if n < MIN_GAMES:
                 continue
             avg = sum(v) / n
-            sd = math.sqrt(sum((x - avg) ** 2 for x in v) / n)
-            z = (avg - line) / (sd or 1)          # buffer, comparable across stats
+            z = model(v, stat, line)[1]           # buffer, comparable across stats
             hit = sum(x >= line for x in v)
             last = [x >= line for x in v[:10]]
             if z < MIN_BUFFER or hit / n < TIERS[-1] or sum(last) / len(last) < MIN_L10:
                 continue
             r = v[:RECENT]                        # newest games first
-            r_avg = sum(r) / len(r)
-            r_sd = math.sqrt(sum((x - r_avg) ** 2 for x in r) / len(r))
             dec = 1 + (100 / -price if price < 0 else price / 100)
             legs.append({"player": name, "rank": ranks[norm(name)], "stat": stat, "line": line, "odds": price, "game": o["game"], "spread": spread,
                          "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg - line, 1),
-                         "rate": hit / n, "z": z, "recent_z": (r_avg - line) / (r_sd or 1), "dec": dec,
+                         "rate": hit / n, "z": z, "recent_z": model(r, stat, line)[1], "dec": dec,
                          "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR),
                          "weak": weak_team(data, p["team"], today)})
             if past:      # estimated from earlier DraftKings prices
