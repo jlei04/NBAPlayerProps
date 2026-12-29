@@ -17,6 +17,7 @@ TOP_N, MIN_STARTS = 150, 10  # all-around rank, starts in the last 10
 CORE_RANK = 100     # ranks past this sort last within their hit-rate group
 STAR_RANK, STAR_BOOST = 20, 0.02   # small sorting nudge for top-20 players
 BLOWOUT = 10        # skip players whose team is an underdog by more than this, unless top STAR_RANK
+WEAK_WIN = 0.30     # leave out teams winning less than this, unless no parlay can be built without them
 MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still saved in the log
 NEAR_TIE = 0.01            # chances this close are settled by recent buffer
 RECENT = 10                # games in that recent buffer
@@ -144,7 +145,24 @@ def runner_ups(legs, picked):
 
 def shown(x):
     """A leg as saved for the page, without the working numbers."""
-    return {a: b for a, b in x.items() if a not in ("rate", "z", "recent_z", "dec", "prob")}
+    return {a: b for a, b in x.items() if a not in ("rate", "z", "recent_z", "dec", "prob", "weak")}
+
+def weak_team(data, team, day):
+    """True if the team had won fewer than WEAK_WIN of its games going into `day`."""
+    r = data.get("ranks", {}).get(day, {}).get(team) or data.get("ranks_now", {}).get(team)
+    return bool(r) and r[1] / (r[1] + r[2]) < WEAK_WIN       # r is [rank, wins, losses, ...]
+
+def build_from(legs, floors=FLOORS):
+    """The first parlay the floors allow, or None."""
+    for floor in floors:
+        best = choose(legs, floor)
+        if best:
+            return best
+
+def strong_pool(legs):
+    """Legs without weak teams; all of them if no parlay can be built that way."""
+    keep = [x for x in legs if not x["weak"]]
+    return keep if build_from(keep) else legs
 
 def blowout_dog(game, team):
     """True if this team is the underdog by more than BLOWOUT points. `game` is its spread entry."""
@@ -188,7 +206,8 @@ def candidates(data, odds, today, skip):
             legs.append({"player": name, "rank": ranks[norm(name)], "stat": stat, "line": line, "odds": price, "game": o["game"], "spread": spread,
                          "record": f"{hit}/{n}", "low": min(v), "cushion": round(avg - line, 1),
                          "rate": hit / n, "z": z, "recent_z": (r_avg - line) / (r_sd or 1), "dec": dec,
-                         "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR)})
+                         "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR),
+                         "weak": weak_team(data, p["team"], today)})
             if past:      # estimated from earlier DraftKings prices
                 legs[-1]["seen"] = past[0][:3]
     return legs
@@ -196,19 +215,21 @@ def candidates(data, odds, today, skip):
 def pick_safe(data, odds, today, skip):
     """The day's parlay, or None."""
     legs = candidates(data, odds, today, skip)
-    for floor in FLOORS:
-        best = choose(legs, floor)
-        if best:
-            break
+    pool = strong_pool(legs)
+    best = build_from(pool)
     if not best:
         return None
+    # legs that would have been in the parlay if weak teams were allowed
+    skipped = [x for x in build_from(legs) or [] if x["weak"]] if len(pool) < len(legs) else []
     return {"date": today, "tier": round(next(t for t in TIERS if min(x["rate"] for x in best) >= t) * 100),
             "reference": any("seen" in x for x in best),
             "same_game": len({x["game"] for x in best}) < len(best),
             "odds": round((math.prod(x["dec"] for x in best) - 1) * 100),
             "chance": round(math.prod(VIG / x["dec"] for x in best) * 100),
             "legs": [shown(x) for x in best],
-            "backups": [shown(x) for x in runner_ups(legs, best)],
+            "backups": [shown(x) for x in runner_ups(pool, best)],
+            "skipped": [shown(x) for x in skipped],
+            "weak_used": any(x["weak"] for x in best),
             "result": "pending"}
 
 def protected(date):
@@ -219,7 +240,8 @@ def grade(day, data):
     col = data["cols"].index
     voided = protected(day["date"])
     games = {norm(p["name"]): {r[0]: r for r in p["g"]} for p in data["players"]}
-    for leg in day["legs"]:
+    # skipped legs are graded too, to judge the filter; they never change the day's result
+    for leg in day["legs"] + day.get("skipped", []):
         row = games.get(norm(leg["player"]), {}).get(day["date"])
         if row:
             leg["actual"] = value(row, col, leg["stat"])
@@ -279,7 +301,7 @@ def main():
         for day in history:     # add runner-ups to a pick saved without them; its legs stay as they are
             if day["date"] == today and day["result"] == "pending" and "backups" not in day:
                 legs = candidates(data, pickable, today, skip or set())
-                day["backups"] = [shown(x) for x in runner_ups(legs, day["legs"])]
+                day["backups"] = [shown(x) for x in runner_ups(strong_pool(legs), day["legs"])]
         have = any(d["date"] == today for d in history)
         games = any(o["date"] == today for o in odds["players"].values())
         reason = "" if have else ("Not enough legs met the rules to reach +100 with 4 to 7 legs, even at the 80% floor."
