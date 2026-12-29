@@ -1,11 +1,11 @@
 [
  {
   "date": "2026-12-29",
-  "tier": 95,
+  "tier": 90,
   "reference": false,
   "same_game": true,
-  "odds": 117,
-  "chance": 34,
+  "odds": 100,
+  "chance": 39,
   "legs": [
    {
     "player": "Alperen Sengun",
@@ -20,52 +20,16 @@
     "cushion": 8.0
    },
    {
-    "player": "Walker Kessler",
-    "rank": 78,
-    "stat": "REB",
-    "line": 7,
-    "odds": -1120,
-    "game": "Houston Rockets @ Los Angeles Lakers",
-    "spread": 3.5,
-    "record": "30/31",
-    "low": 4,
-    "cushion": 4.3
-   },
-   {
-    "player": "Amen Thompson",
-    "rank": 67,
-    "stat": "PTS",
-    "line": 8,
-    "odds": -1200,
-    "game": "Houston Rockets @ Los Angeles Lakers",
-    "spread": 3.5,
-    "record": "29/30",
-    "low": 4,
-    "cushion": 8.6
-   },
-   {
-    "player": "VJ Edgecombe",
-    "rank": 83,
-    "stat": "REB",
-    "line": 3,
-    "odds": -1100,
-    "game": "Philadelphia 76ers @ Sacramento Kings",
-    "spread": 8.5,
-    "record": "30/31",
-    "low": 1,
-    "cushion": 2.6
-   },
-   {
-    "player": "Luka Doncic",
-    "rank": 1,
-    "stat": "AST",
-    "line": 5,
-    "odds": -509,
-    "game": "Houston Rockets @ Los Angeles Lakers",
-    "spread": 3.5,
-    "record": "23/24",
-    "low": 4,
-    "cushion": 2.8
+    "player": "Cam Spencer",
+    "rank": 72,
+    "stat": "3PM",
+    "line": 1,
+    "odds": -1060,
+    "game": "San Antonio Spurs @ Memphis Grizzlies",
+    "spread": 4.5,
+    "record": "33/34",
+    "low": 0,
+    "cushion": 1.2
    },
    {
     "player": "Luka Doncic",
@@ -78,38 +42,37 @@
     "record": "23/24",
     "low": 23,
     "cushion": 11.5
+   },
+   {
+    "player": "Wendell Carter Jr",
+    "rank": 108,
+    "stat": "PTS",
+    "line": 6,
+    "odds": -760,
+    "game": "Orlando Magic @ Charlotte Hornets",
+    "spread": 1.5,
+    "record": "29/30",
+    "low": 3,
+    "cushion": 5.8
+   },
+   {
+    "player": "Giannis Antetokounmpo",
+    "rank": 3,
+    "stat": "PTS",
+    "line": 18,
+    "odds": -680,
+    "game": "Miami Heat @ Dallas Mavericks",
+    "spread": 1.5,
+    "record": "28/30",
+    "low": 12,
+    "cushion": 9.2
    }
   ],
   "backups": [],
-  "skipped": [
-   {
-    "player": "Darius Garland",
-    "rank": 53,
-    "stat": "3PM",
-    "line": 1,
-    "odds": -990,
-    "game": "Los Angeles Clippers @ Indiana Pacers",
-    "spread": 6.5,
-    "record": "27/28",
-    "low": 0,
-    "cushion": 1.2
-   },
-   {
-    "player": "Zach LaVine",
-    "rank": 60,
-    "stat": "PTS",
-    "line": 10,
-    "odds": -960,
-    "game": "Philadelphia 76ers @ Sacramento Kings",
-    "spread": 8.5,
-    "record": "22/23",
-    "low": 7,
-    "cushion": 9.7
-   }
-  ],
+  "skipped": [],
   "weak_used": false,
   "result": "pending",
-  "injuries_checked": true
+  "injuries_checked": false
  },
  {
   "date": "2026-12-28",
