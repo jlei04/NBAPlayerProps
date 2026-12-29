@@ -147,6 +147,10 @@ function defRank(date,team){
 }
 // shown when one player carries much of a parlay: legs to add if the sportsbook pays under +100
 const footnote=d=>(d.backups||[]).length?`<tr><td colspan="11" style="text-align:left;white-space:normal"><strong>Runner-up legs:</strong> one player carries three or more legs here. If your slip pays less than +100, add: ${d.backups.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${price(l.odds)}, ${l.record})`).join("; then ")}.</td></tr>`:"";
+// legs left out because the team is weak, with how they did, to judge whether the rule helps
+const weakNote=d=>{const row=t=>`<tr><td colspan="11" style="text-align:left;white-space:normal">${t}</td></tr>`;
+  return (d.weak_used?row("<strong>Note:</strong> this parlay includes a team winning under 30% of its games, because none could be built without one."):"")+
+    ((d.skipped||[]).length?row(`<strong>Skipped, team wins under 30%:</strong> ${d.skipped.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat}${l.result?` – ${l.result}${l.actual!=null?` (${l.actual})`:""}`:""}`).join("; ")}.`):"")};
 function drawParlay(){
   // picks saved before ranks were stored show today's rank with a star
   const list=S,now=new Map(RK.map(x=>[key(x.name),x.rank]));
@@ -162,7 +166,7 @@ function drawParlay(){
   $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
     `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
     (d.tier<95?`<tr><td colspan="11" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)).join("");
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)).join("");
 }
 // every logged DraftKings line; fetched only when the tab is opened
 let G=null;
@@ -215,7 +219,7 @@ function draw(){
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   $("note").hidden=(view!=="legs"&&view!=="safe")||!!p;
   $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available."
-    +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then players ranked 1–100 ahead of 101–150 and unranked (a dash), then estimated chance with a small boost for the top 20. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries or blowout risk. Tap the Betting legs tab to return to this order.":"<br>Rank is the player's rank on the day of the pick. A star marks today's rank, for older picks saved without one; a dash means not in the top 150.");
+    +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then players ranked 1–100 ahead of 101–150 and unranked (a dash), then estimated chance with a small boost for the top 20. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries, blowout risk or teams winning under 30%. Tap the Betting legs tab to return to this order.":"<br>Rank is the player's rank on the day of the pick. A star marks today's rank, for older picks saved without one; a dash means not in the top 150.");
   if(view==="ranks"&&!p)return drawRanks();
   if(view==="safe"&&!p)return drawParlay();
   if(p){
