@@ -20,7 +20,7 @@ tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--b
 th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}a{cursor:pointer}
 #warn{border:3px solid var(--accent);font-size:16px}.hist{display:inline-block;background:var(--accent);color:var(--bg);font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:4px}
 </style></head><body>
-<h1>Big Papi Ballers NBA Props Line | Stats Line and Odds Updated Every Day at 6 AM EST</h1><p><b>What is "edge"?</b> Hit rate minus the win rate needed to break even at the odds. Example: -900 needs 90%, so a leg hitting 92% has a +2 edge. <span style="color:#1d8a4a">Green</span> is positive, <span style="color:#d0342c">red</span> is negative. It is based on past games only and is not a prediction or a guarantee.</p>
+<h1>Big Papi Ballers NBA Props Line | Stats Line and Odds Updated Every Day at 6 AM EST</h1><p><b>What is "edge"?</b> Hit rate minus the win rate needed to break even at the odds. Example: -900 needs 90%, so a leg hitting 92% has a +2 edge. <span style="color:#1d8a4a">Green</span> is positive, <span style="color:#d0342c">red</span> is negative. It is based on past games only and is not a prediction or a guarantee. <b>Model %</b> is the chance of reaching the line: Poisson for 3PM and rebound lines of 3 or less, standard deviation (normal) for everything else.</p>
 <p id="warn" role="status" hidden></p>
 <p id="sub">Loading…</p>
 <p id="note" hidden></p>
@@ -93,11 +93,34 @@ const oddsCell=(odds,seen,old)=>seen?`<b>~ ${price(odds)}</b> ${hist}`:
 // chance (nudged up for the top 20), then rank, then buffer
 const score=x=>x.Chance+((x.Rank??999)<=20?0.02:0);
 const nextInLine=(a,b)=>tier(a["Hit %"])-tier(b["Hit %"])||((a.Rank??999)>100)-((b.Rank??999)>100)||score(b)-score(a)||(a.Rank??999)-(b.Rank??999)||b.Buffer-a.Buffer;
+// Poisson for 3PM and low rebound lines, standard deviation (normal) for the rest; same as parlay.py
+const usesPoisson=(stat,line)=>stat==="3PM"||(stat==="REB"&&line<=3);
+function cdf(z){
+  const t=1/(1+0.2316419*Math.abs(z)),
+    tail=Math.exp(-z*z/2)/Math.sqrt(2*Math.PI)*t*(0.31938153+t*(-0.356563782+t*(1.781477937+t*(-1.821255978+t*1.330274429))));
+  return z>0?1-tail:tail;
+}
+const invCdf=p=>{let a=-6,b=6;for(let i=0;i<40;i++){const m=(a+b)/2;cdf(m)<p?a=m:b=m}return a};
+function model(v,stat,line){
+  const n=v.length,avg=v.reduce((a,x)=>a+x,0)/n,sd=Math.sqrt(v.reduce((a,x)=>a+(x-avg)**2,0)/n)||1;
+  if(usesPoisson(stat,line)){
+    let term=Math.exp(-avg),below=0;
+    for(let k=0;k<Math.ceil(line);k++){below+=term;term*=avg/(k+1)}
+    return {p:1-below,buffer:invCdf(1-below),name:"Poisson"};
+  }
+  return {p:cdf((avg-line+0.5)/sd),buffer:(avg-line)/sd,name:"Std dev"};
+}
+const modelCell=m=>m?`${(100*m.p).toFixed(0)}% <small>${m.name}</small>`:"–";
+// a saved pick is scored on the games before its date, which is what was known then
+function pickModel(leg,date){
+  const p=D.players.find(x=>key(x.name)===key(leg.player)),g=p?p.g.filter(r=>r[0]<date):[];
+  return g.length?model(g.map(r=>r[IDX[leg.stat]]),leg.stat,leg.line):null;
+}
 // estimated chance and buffer, the same formulas as parlay.py
 function strength(g,stat,line,odds){
   const v=g.map(r=>r[IDX[stat]]),n=v.length,avg=v.reduce((a,x)=>a+x,0)/n;
-  const sd=Math.sqrt(v.reduce((a,x)=>a+(x-avg)**2,0)/n),dec=1+(odds<0?100/-odds:odds/100);
-  return {Chance:(v.filter(x=>x>=line).length+10*0.95/dec)/(n+10),Buffer:(avg-line)/(sd||1)};
+  const dec=1+(odds<0?100/-odds:odds/100),m=model(v,stat,line);
+  return {Chance:(v.filter(x=>x>=line).length+10*0.95/dec)/(n+10),Buffer:m.buffer,"Model %":100*m.p,M:m};
 }
 function legRows(){
   const by=new Map(D.players.map(p=>[key(p.name),p])),ranks=new Map(RK.map(x=>[key(x.name),x.rank])),rows=[];
@@ -121,7 +144,7 @@ function drawLegs(){
       :sort==="Rank"?dir*((a.Rank??999)-(b.Rank??999))||nextInLine(a,b)
       :typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true})||b.Odds-a.Odds:dir*((a[sort]??-1)-(b[sort]??-1))||b.Odds-a.Odds);
   $("sub").textContent=R.players&&isOut()?`Games on ${R.date}, priced from earlier DraftKings lines. 10+ games, hit 80%+, odds -1200 or longer. Tap a column to sort.`:O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1200 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
-  const cols=["Player","Rank","Leg","Odds","Hit %","Last 10 %","Edge","Spread","GP","Team","Opp","Odds date"];
+  const cols=["Player","Rank","Leg","Odds","Hit %","Model %","Last 10 %","Edge","Spread","GP","Team","Opp","Odds date"];
   const cell=(c,r)=>{
     if(c==="Player")return `<td><a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r[c])}</a></td>`;
     if(c==="Rank")return `<td>${r.Rank??"–"}</td>`;
@@ -129,6 +152,7 @@ function drawLegs(){
     if(c==="Edge")return `<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`;
     if(c==="Hit %"||c==="Last 10 %")return `<td>${r[c].toFixed(0)}%</td>`;
     if(c==="Spread")return `<td>${sp(r[c])}</td>`;
+    if(c==="Model %")return `<td>${modelCell(r.M)}</td>`;
     return `<td>${esc(r[c])}</td>`};
   $("t").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
     rows.map(r=>`<tr class="${r.Spread>BIG?"big":""}">`+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
@@ -146,9 +170,9 @@ function defRank(date,team){
   return r?.[3]?`#${r[3]}${then?"":"*"} (${r[4].toFixed(1)})`:"–";
 }
 // shown when one player carries much of a parlay: legs to add if the sportsbook pays under +100
-const footnote=d=>(d.backups||[]).length?`<tr><td colspan="11" style="text-align:left;white-space:normal"><strong>Runner-up legs:</strong> one player carries three or more legs here. If your slip pays less than +100, add: ${d.backups.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${price(l.odds)}, ${l.record})`).join("; then ")}.</td></tr>`:"";
+const footnote=d=>(d.backups||[]).length?`<tr><td colspan="12" style="text-align:left;white-space:normal"><strong>Runner-up legs:</strong> one player carries three or more legs here. If your slip pays less than +100, add: ${d.backups.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${price(l.odds)}, ${l.record})`).join("; then ")}.</td></tr>`:"";
 // legs left out because the team is weak, with how they did, to judge whether the rule helps
-const weakNote=d=>{const row=t=>`<tr><td colspan="11" style="text-align:left;white-space:normal">${t}</td></tr>`;
+const weakNote=d=>{const row=t=>`<tr><td colspan="12" style="text-align:left;white-space:normal">${t}</td></tr>`;
   return (d.weak_used?row("<strong>Note:</strong> this parlay includes a team winning under 30% of its games, because none could be built without one."):"")+
     ((d.skipped||[]).length?row(`<strong>Skipped, team wins under 30%:</strong> ${d.skipped.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat}${l.result?` – ${l.result}${l.actual!=null?` (${l.actual})`:""}`:""}`).join("; ")}.`):"")};
 function drawParlay(){
@@ -163,10 +187,10 @@ function drawParlay(){
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>!d.reference&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}.${BT.from?` Backtest of current rules, ${md(BT.from)} to ${md(BT.to)}: ${BT.won}-${BT.lost}.`:""} No parlay is a sure thing.`;
-  $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="11"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
-    (d.tier<95?`<tr><td colspan="11" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)).join("");
+  $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Model %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
+    `<tr><td colspan="12"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    (d.tier<95?`<tr><td colspan="12" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)).join("");
 }
 // every logged DraftKings line; fetched only when the tab is opened
 let G=null;
