@@ -112,12 +112,26 @@ def ordered(legs, floor):
         return x["prob"] + (STAR_BOOST if x["rank"] <= STAR_RANK else 0)
     def order(x):
         return (*group(x), -score(x), x["rank"], -x["z"])
-    longest = {}            # same player, stat and hit rate: keep only the longer price
+    longest, shortest = {}, {}     # same player, stat and hit rate: the longest and shortest price
     for x in legs:
         k = (x["player"], x["stat"], x["rate"])
-        if x["rate"] >= floor and (k not in longest or x["dec"] > longest[k]["dec"]):
-            longest[k] = x
-    pool = break_ties(sorted(longest.values(), key=order), group, score)
+        if x["rate"] >= floor:
+            if k not in longest or x["dec"] > longest[k]["dec"]:
+                longest[k] = x
+            if k not in shortest or x["dec"] < shortest[k]["dec"]:
+                shortest[k] = x
+    def arrange(found):
+        return break_ties(sorted(found, key=order), group, score)
+    pool = arrange(longest.values())
+    # The longer price is the default. If another leg in the same group sits ahead of it
+    # by NEAR_TIE or less, the shorter line competes instead.
+    final = {}
+    for i, x in enumerate(pool):
+        rival = any((y["player"], y["stat"]) != (x["player"], x["stat"]) and group(y) == group(x)
+                    and abs(score(y) - score(x)) <= NEAR_TIE for y in pool[:i])
+        k = (x["player"], x["stat"], x["rate"])
+        final[k] = shortest[k] if rival else x
+    pool = arrange(final.values())
     return pool
 
 def choose(legs, floor):
