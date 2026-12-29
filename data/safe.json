@@ -17,7 +17,9 @@
     "spread": 10.5,
     "record": "31/31",
     "low": 3,
-    "cushion": 2.2
+    "cushion": 2.2,
+    "actual": 5,
+    "result": "won"
    },
    {
     "player": "Donovan Mitchell",
@@ -29,7 +31,9 @@
     "spread": 10.5,
     "record": "30/31",
     "low": 11,
-    "cushion": 10.3
+    "cushion": 10.3,
+    "actual": 24,
+    "result": "won"
    },
    {
     "player": "Zion Williamson",
@@ -41,7 +45,9 @@
     "spread": 4.5,
     "record": "28/29",
     "low": 11,
-    "cushion": 11.2
+    "cushion": 11.2,
+    "actual": 17,
+    "result": "lost"
    },
    {
     "player": "Zion Williamson",
@@ -53,7 +59,9 @@
     "spread": 4.5,
     "record": "28/29",
     "low": 1,
-    "cushion": 2.5
+    "cushion": 2.5,
+    "actual": 3,
+    "result": "won"
    },
    {
     "player": "Jayson Tatum",
@@ -65,7 +73,9 @@
     "spread": 10.5,
     "record": "26/28",
     "low": 13,
-    "cushion": 9.8
+    "cushion": 9.8,
+    "actual": 22,
+    "result": "won"
    },
    {
     "player": "Donovan Mitchell",
@@ -77,10 +87,12 @@
     "spread": 10.5,
     "record": "29/31",
     "low": 17,
-    "cushion": 9.7
+    "cushion": 9.7,
+    "actual": 32,
+    "result": "won"
    }
   ],
-  "result": "pending",
+  "result": "lost",
   "injuries_checked": false,
   "backups": [
    {
