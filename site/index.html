@@ -19,6 +19,12 @@ tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--b
 #line{width:80px}[hidden]{display:none}
 th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}a{cursor:pointer}
 #warn{border:3px solid var(--accent);font-size:16px}.hist{display:inline-block;background:var(--accent);color:var(--bg);font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:4px}
+/* Safe parlay: one block per day */
+tr.gap td{height:24px;padding:0;border-bottom:2px solid var(--accent);background:var(--bg)}
+tr.day td,tr.day td:first-child{background:color-mix(in srgb,var(--accent) 14%,var(--bg));padding:10px 8px;font-size:15px;text-align:left;white-space:normal}
+.full{position:sticky;left:8px;max-width:calc(min(100vw,932px) - 52px);white-space:normal}
+.res{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;border:1px solid currentColor;font-size:12px;font-weight:700;text-transform:uppercase}
+.res.won{color:#1d8a4a}.res.lost{color:#d0342c}
 </style></head><body>
 <h1>Big Papi Ballers NBA Props Line | Stats Line and Odds Updated Every Day at 6 AM EST</h1><p><b>What is "edge"?</b> Hit rate minus the win rate needed to break even at the odds. Example: -900 needs 90%, so a leg hitting 92% has a +2 edge. <span style="color:#1d8a4a">Green</span> is positive, <span style="color:#d0342c">red</span> is negative. It is based on past games only and is not a prediction or a guarantee. <b>Model %</b> is the chance of reaching the line: Poisson for 3PM and rebound lines of 3 or less, standard deviation (normal) for everything else.</p>
 <p id="warn" role="status" hidden></p>
@@ -175,6 +181,15 @@ const footnote=d=>(d.backups||[]).length?`<tr><td colspan="12" style="text-align
 const weakNote=d=>{const row=t=>`<tr><td colspan="12" style="text-align:left;white-space:normal">${t}</td></tr>`;
   return (d.weak_used?row("<strong>Note:</strong> this parlay includes a team winning under 30% of its games, because none could be built without one."):"")+
     ((d.skipped||[]).length?row(`<strong>Skipped, team wins under 30%:</strong> ${d.skipped.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat}${l.result?` – ${l.result}${l.actual!=null?` (${l.actual})`:""}`:""}`).join("; ")}.`):"")};
+// 3PM legs from players averaging under 7 three-point attempts, counted from the games before the
+// pick's date and leaving out games left hurt. A note only; it does not change what gets picked.
+function attemptsNote(d){
+  const low=d.legs.filter(l=>l.stat==="3PM").map(l=>{
+    const p=D.players.find(x=>key(x.name)===key(l.player)),g=p?p.g.filter(r=>r[0]<d.date&&!(p.hurt||[]).includes(r[0])):[];
+    return {...l,tpa:g.length?g.reduce((a,r)=>a+r[10],0)/g.length:null};
+  }).filter(l=>l.tpa!==null&&l.tpa<7);
+  return low.length?`<tr><td colspan="12" style="text-align:left;white-space:normal"><strong>Note, under 7 three-point attempts a game:</strong> ${low.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${(Math.floor(l.tpa*10)/10).toFixed(1)})`).join("; ")}.</td></tr>`:"";
+}
 function drawParlay(){
   // picks saved before ranks were stored show today's rank with a star
   const list=S,now=new Map(RK.map(x=>[key(x.name),x.rank]));
@@ -188,9 +203,11 @@ function drawParlay(){
   const done=list.filter(d=>!d.reference&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}.${BT.from?` Backtest of current rules, ${md(BT.from)} to ${md(BT.to)}: ${BT.won}-${BT.lost}.`:""} No parlay is a sure thing.`;
   $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Model %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
-    `<tr><td colspan="12"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance, ${esc(d.result)}${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    `<tr class="gap" aria-hidden="true"><td colspan="12"></td></tr><tr class="day"><td colspan="12"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance <span class="res ${esc(d.result)}">${esc(d.result)}</span>${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
     (d.tier<95?`<tr><td colspan="12" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)).join("");
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)+attemptsNote(d)).join("");
+  // full-width rows wrap to the screen, not to the wider table
+  for(const td of $("t").querySelectorAll("tr:not(.gap) td[colspan]"))td.innerHTML=`<div class="full">${td.innerHTML}</div>`;
 }
 // every logged DraftKings line; fetched only when the tab is opened
 let G=null;
