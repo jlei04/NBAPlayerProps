@@ -190,6 +190,31 @@ function attemptsNote(d){
   }).filter(l=>l.tpa!==null&&l.tpa<7);
   return low.length?`<tr><td colspan="12" style="text-align:left;white-space:normal"><strong>Note, under 7 three-point attempts a game:</strong> ${low.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${(Math.floor(l.tpa*10)/10).toFixed(1)})`).join("; ")}.</td></tr>`:"";
 }
+// team nicknames as DraftKings writes them, to the codes used in data.json
+const NICK={Hawks:"ATL",Celtics:"BOS",Nets:"BKN",Hornets:"CHA",Bulls:"CHI",Cavaliers:"CLE",Mavericks:"DAL",Nuggets:"DEN",Pistons:"DET",Warriors:"GS",Rockets:"HOU",Pacers:"IND",Clippers:"LAC",Lakers:"LAL",Grizzlies:"MEM",Heat:"MIA",Bucks:"MIL",Timberwolves:"MIN",Pelicans:"NO",Knicks:"NY",Thunder:"OKC",Magic:"ORL","76ers":"PHI",Suns:"PHX",Blazers:"POR",Kings:"SAC",Spurs:"SA",Raptors:"TOR",Jazz:"UTAH",Wizards:"WSH"};
+// games won (positive) or lost (negative) in a row going into a date
+function streak(team,date){
+  const res=Object.entries(D.scores||{}).filter(([k])=>k.endsWith("|"+team)&&k<date).sort((a,b)=>b[0].localeCompare(a[0])).map(([,v])=>v[0]>v[1]);
+  let n=0;while(n<res.length&&res[n]===res[0])n++;
+  return res[0]?n:-n;
+}
+// notes only: a streak of 3 or more on both sides, in opposite directions
+function streakNote(d){
+  const cold=[],hot=[];
+  for(const l of d.legs){
+    const p=D.players.find(x=>key(x.name)===key(l.player)),teams=(l.game||"").split(" @ ").map(t=>NICK[t.split(" ").pop()]);
+    if(!p||teams.length!==2)continue;
+    // the game played that day gives the opponent even if the player was traded later
+    const r=p.g.find(x=>x[0]===d.date),team=r?teams.find(t=>t!==r[1]):p.team;
+    if(!teams.includes(team))continue;
+    const opp=teams.find(t=>t!==team),a=streak(team,d.date),b=streak(opp,d.date);
+    const word=(t,n)=>`${t} ${n>0?"won":"lost"} ${Math.abs(n)}`;
+    const text=`${esc(l.player)} ${l.line}+ ${l.stat} (${word(team,a)}, ${word(opp,b)})`;
+    if(a<=-3&&b>=3)cold.push(text);else if(a>=3&&b<=-3)hot.push(text);
+  }
+  const row=(label,list)=>list.length?`<tr><td colspan="12" style="text-align:left;white-space:normal"><strong>${label}:</strong> ${list.join("; ")}.</td></tr>`:"";
+  return row("Warning, cold team vs hot team",cold)+row("Info, hot team vs cold team",hot);
+}
 function drawParlay(){
   // picks saved before ranks were stored show today's rank with a star
   const list=S,now=new Map(RK.map(x=>[key(x.name),x.rank]));
@@ -205,7 +230,7 @@ function drawParlay(){
   $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Season</th><th>Hit %</th><th>Model %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
     `<tr class="gap" aria-hidden="true"><td colspan="12"></td></tr><tr class="day"><td colspan="12"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance <span class="res ${esc(d.result)}">${esc(d.result)}</span>${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
     (d.tier<95?`<tr><td colspan="12" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)+attemptsNote(d)).join("");
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td><td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)+attemptsNote(d)+streakNote(d)).join("");
   // full-width rows wrap to the screen, not to the wider table
   for(const td of $("t").querySelectorAll("tr:not(.gap) td[colspan]"))td.innerHTML=`<div class="full">${td.innerHTML}</div>`;
 }
