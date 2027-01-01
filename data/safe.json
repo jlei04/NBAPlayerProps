@@ -17,7 +17,9 @@
     "spread": 12.5,
     "record": "27/27",
     "low": 16,
-    "cushion": 10.4
+    "cushion": 10.4,
+    "actual": 33,
+    "result": "won"
    },
    {
     "player": "Donovan Mitchell",
@@ -29,7 +31,9 @@
     "spread": 11.5,
     "record": "32/32",
     "low": 3,
-    "cushion": 2.2
+    "cushion": 2.2,
+    "actual": 9,
+    "result": "won"
    },
    {
     "player": "Karl-Anthony Towns",
@@ -41,7 +45,9 @@
     "spread": 2.5,
     "record": "31/31",
     "low": 10,
-    "cushion": 3.4
+    "cushion": 3.4,
+    "actual": 20,
+    "result": "won"
    },
    {
     "player": "Karl-Anthony Towns",
@@ -53,7 +59,9 @@
     "spread": 2.5,
     "record": "30/31",
     "low": 11,
-    "cushion": 9.2
+    "cushion": 9.2,
+    "actual": 24,
+    "result": "won"
    },
    {
     "player": "Luka Doncic",
@@ -65,7 +73,9 @@
     "spread": 12.5,
     "record": "24/25",
     "low": 4,
-    "cushion": 2.9
+    "cushion": 2.9,
+    "actual": 11,
+    "result": "won"
    },
    {
     "player": "Luka Doncic",
@@ -77,13 +87,15 @@
     "spread": 12.5,
     "record": "24/25",
     "low": 23,
-    "cushion": 11.6
+    "cushion": 11.6,
+    "actual": 36,
+    "result": "won"
    }
   ],
   "backups": [],
   "skipped": [],
   "weak_used": false,
-  "result": "pending",
+  "result": "won",
   "injuries_checked": true
  },
  {
