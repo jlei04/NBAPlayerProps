@@ -1,5 +1,117 @@
 [
  {
+  "date": "2027-01-01",
+  "tier": 95,
+  "reference": false,
+  "same_game": true,
+  "odds": 118,
+  "chance": 32,
+  "legs": [
+   {
+    "player": "Ausar Thompson",
+    "rank": 77,
+    "stat": "PTS",
+    "line": 6,
+    "odds": -1140,
+    "game": "Orlando Magic @ Detroit Pistons",
+    "spread": 7.5,
+    "record": "31/32",
+    "low": 4,
+    "cushion": 5.2
+   },
+   {
+    "player": "Alperen Sengun",
+    "rank": 11,
+    "stat": "PTS",
+    "line": 15,
+    "odds": -730,
+    "game": "Dallas Mavericks @ Houston Rockets",
+    "spread": 14.5,
+    "record": "29/30",
+    "low": 7,
+    "cushion": 8.0
+   },
+   {
+    "player": "VJ Edgecombe",
+    "rank": 88,
+    "stat": "REB",
+    "line": 3,
+    "odds": -1060,
+    "game": "Philadelphia 76ers @ Milwaukee Bucks",
+    "spread": 11.5,
+    "record": "32/33",
+    "low": 1,
+    "cushion": 2.5
+   },
+   {
+    "player": "LeBron James",
+    "rank": 28,
+    "stat": "PTS",
+    "line": 10,
+    "odds": -840,
+    "game": "Philadelphia 76ers @ Milwaukee Bucks",
+    "spread": 11.5,
+    "record": "24/25",
+    "low": 8,
+    "cushion": 8.0
+   },
+   {
+    "player": "LeBron James",
+    "rank": 28,
+    "stat": "PRA",
+    "line": 20,
+    "odds": -1180,
+    "game": "Philadelphia 76ers @ Milwaukee Bucks",
+    "spread": 11.5,
+    "record": "24/25",
+    "low": 18,
+    "cushion": 11.4
+   },
+   {
+    "player": "Wendell Carter Jr",
+    "rank": 112,
+    "stat": "PTS",
+    "line": 6,
+    "odds": -660,
+    "game": "Orlando Magic @ Detroit Pistons",
+    "spread": 7.5,
+    "record": "31/32",
+    "low": 3,
+    "cushion": 5.8
+   },
+   {
+    "player": "Duncan Robinson",
+    "rank": 113,
+    "stat": "PTS",
+    "line": 8,
+    "odds": -660,
+    "game": "Orlando Magic @ Detroit Pistons",
+    "spread": 7.5,
+    "record": "25/26",
+    "low": 6,
+    "cushion": 7.1
+   }
+  ],
+  "backups": [],
+  "skipped": [
+   {
+    "player": "Lauri Markkanen",
+    "rank": 34,
+    "stat": "REB",
+    "line": 4,
+    "odds": -1160,
+    "game": "Boston Celtics @ Utah Jazz",
+    "spread": 8.5,
+    "record": "17/17",
+    "low": 4,
+    "cushion": 2.6
+   }
+  ],
+  "weak_used": false,
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2026-12-31",
   "tier": 95,
   "reference": false,
