@@ -198,8 +198,8 @@ function oppDef(date,team,i){
   return r&&r[i]!=null?{rank:r[i],avg:r[i+1]}:null;
 }
 const defCell=d=>d?`<td>#${d.rank} <small>(${d.avg.toFixed(1)})</small></td>`:"<td>–</td>";
-// shown when one player carries much of a parlay: legs to add if the sportsbook pays under +100
-const footnote=d=>(d.backups||[]).length?`<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>Runner-up legs:</strong> one player carries three or more legs here. If your slip pays less than +100, add: ${d.backups.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${price(l.odds)}, ${l.record})`).join("; then ")}.</td></tr>`:"";
+// shown when a player has two or more legs: legs to add if the sportsbook pays under +100
+const footnote=d=>(d.backups||[]).length?`<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>Runner-up legs:</strong> a player has two or more legs here. If your slip pays less than +100, add: ${d.backups.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${price(l.odds)}, ${l.record})`).join("; then ")}.</td></tr>`:"";
 // legs left out because the team is weak, with how they did, to judge whether the rule helps
 const weakNote=d=>{const row=t=>`<tr><td colspan="15" style="text-align:left;white-space:normal">${t}</td></tr>`;
   return (d.weak_used?row("<strong>Note:</strong> this parlay includes a team winning under 30% of its games, because none could be built without one."):"")+
@@ -212,6 +212,16 @@ function attemptsNote(d){
     return {...l,tpa:g.length?g.reduce((a,r)=>a+r[10],0)/g.length:null};
   }).filter(l=>l.tpa!==null&&l.tpa<7);
   return low.length?`<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>Note, under 7 three-point attempts a game:</strong> ${low.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${(Math.floor(l.tpa*10)/10).toFixed(1)})`).join("; ")}.</td></tr>`:"";
+}
+// 3PM legs against a top-5 3PM defence, with replacement legs saved by parlay.py. A note only.
+function toughThreeNote(d){
+  const dec=o=>1+(o<0?100/-o:o/100),american=x=>x>=2?"+"+Math.round((x-1)*100):String(Math.round(-100/(x-1)));
+  return d.legs.filter(l=>l.stat==="3PM").map(l=>{
+    const p=D.players.find(x=>key(x.name)===key(l.player)),{opp}=legOpp(p,l.game,d.date),def=oppDef(d.date,opp,5);
+    if(!def||def.rank>5)return "";
+    const alts=(d.swaps||[]).map(a=>`${esc(a.player)} ${a.line}+ ${a.stat} (${price(a.odds)}, ${a.record}; parlay about ${american(dec(d.odds)/dec(l.odds)*dec(a.odds))})`);
+    return `<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>Tough 3PM matchup:</strong> ${esc(l.player)} ${l.line}+ ${l.stat} faces ${esc(opp)}, #${def.rank} in threes allowed. Consider a runner-up${alts.length?": "+alts.join("; or "):" from the Betting legs tab"}.</td></tr>`;
+  }).join("");
 }
 // games won (positive) or lost (negative) in a row going into a date
 function streak(team,date){
@@ -256,7 +266,7 @@ function drawParlay(){
   $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Last vs opp</th><th>Opp Def</th><th>Opp 3PM Def</th><th>Season</th><th>Hit %</th><th>Model %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
     `<tr class="gap" aria-hidden="true"><td colspan="15"></td></tr><tr class="day"><td colspan="15"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance <span class="res ${esc(d.result)}">${esc(d.result)}</span>${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
     (d.tier<95?`<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td>${lastVsLeg(l,d.date)}${defLegCells(l,d.date)}<td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)+attemptsNote(d)+streakNote(d)).join("");
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td>${lastVsLeg(l,d.date)}${defLegCells(l,d.date)}<td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)+attemptsNote(d)+toughThreeNote(d)+streakNote(d)).join("");
   // full-width rows wrap to the screen, not to the wider table
   for(const td of $("t").querySelectorAll("tr:not(.gap) td[colspan]"))td.innerHTML=`<div class="full">${td.innerHTML}</div>`;
 }
