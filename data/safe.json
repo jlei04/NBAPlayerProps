@@ -55,7 +55,9 @@
     "spread": 11.5,
     "record": "24/25",
     "low": 8,
-    "cushion": 8.0
+    "cushion": 8.0,
+    "actual": 17,
+    "result": "won"
    },
    {
     "player": "LeBron James",
@@ -67,7 +69,9 @@
     "spread": 11.5,
     "record": "24/25",
     "low": 18,
-    "cushion": 11.4
+    "cushion": 11.4,
+    "actual": 39,
+    "result": "won"
    },
    {
     "player": "Wendell Carter Jr",
