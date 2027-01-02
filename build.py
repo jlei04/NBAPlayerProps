@@ -122,10 +122,12 @@ def check(out):
 
 def team_ranks(games):
     """League rank by record and by defence going into each game date, plus both now.
-    Each entry is [rank, wins, losses, defence rank, points allowed]. #1 has the best win
-    percentage (ties: better point difference), or allows the fewest points per game."""
-    score = games.groupby(["date", "game_id", "team", "opp"], as_index=False).pts.sum()
-    other = score[["game_id", "team", "pts"]].rename(columns={"team": "opp", "pts": "against"})
+    Each entry is [rank, wins, losses, defence rank, points allowed, 3PM defence rank,
+    threes allowed]. #1 has the best win percentage (ties: better point difference), or
+    allows the fewest points (or made threes) per game."""
+    score = games.groupby(["date", "game_id", "team", "opp"], as_index=False)[["pts", "tpm"]].sum()
+    other = score[["game_id", "team", "pts", "tpm"]].rename(
+        columns={"team": "opp", "pts": "against", "tpm": "tpm_against"})
     score = score.merge(other, on=["game_id", "opp"])
     def table(past):
         rows = [(team, int((g.pts > g.against).sum()), len(g), (g.pts - g.against).mean())
@@ -133,7 +135,10 @@ def team_ranks(games):
         rows.sort(key=lambda r: (r[1] / r[2], r[3]), reverse=True)
         allowed = past.groupby("team").against.mean()
         order = allowed.rank(method="min")
-        return {team: [i, won, n - won, int(order[team]), round(float(allowed[team]), 1)]
+        threes = past.groupby("team").tpm_against.mean()
+        three_order = threes.rank(method="min")
+        return {team: [i, won, n - won, int(order[team]), round(float(allowed[team]), 1),
+                       int(three_order[team]), round(float(threes[team]), 1)]
                 for i, (team, won, n, _) in enumerate(rows, 1)}
     before = {day: table(score[score.date < day]) for day in sorted(score.date.unique())}
     return before, table(score)
