@@ -19,11 +19,12 @@ CORE_RANK = 100     # ranks past this sort last within their hit-rate group
 STAR_RANK, STAR_BOOST = 20, 0.02   # small sorting nudge for top-20 players
 BLOWOUT = 10        # skip players whose team is an underdog by more than this, unless top STAR_RANK
 WEAK_WIN = 0.30     # leave out teams winning less than this, unless no parlay can be built without them
+TOUGH_3PM = 5       # a 3PM leg against a top-this 3PM defence gets a note and suggested replacements
 MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still saved in the log
 NEAR_TIE = 0.01            # chances this close are settled by recent buffer
 RECENT = 10                # games in that recent buffer
 LAST_HITS = 3              # skip a leg missed in any of the player's last this-many games
-HEAVY, BACKUPS = 3, 2       # a player with this many legs gets this many runner-up legs listed
+BACKUPS = 2          # replacement legs suggested for a tough 3PM leg
 MIN_BUFFER = 1.0            # average must beat the line by this many standard deviations (or the Poisson equivalent)
 POISSON_REB = 3             # rebound lines this low, and every 3PM line, use the Poisson model
 STATS = {"PTS": "pts", "REB": "reb", "AST": "ast", "3PM": "tpm"}
@@ -163,18 +164,49 @@ def choose(legs, floor):
             break
     return None
 
+def extra_legs(picked):
+    """Runner-up legs to list: one for each leg a player has beyond his first
+    (two legs need one, three need two)."""
+    return len(picked) - len({x["player"] for x in picked})
+
 def runner_ups(legs, picked):
-    """Next legs in line for when one player carries HEAVY or more of the parlay, in case the
-    sportsbook pays under +100 for it. Skips players who already have two or more legs."""
+    """Next legs in line for when players repeat in a parlay, in case the sportsbook pays
+    under +100 for it. Skips players who already have two or more legs."""
+    need = extra_legs(picked)
+    if not need:
+        return []
     count = {}
     for x in picked:
         count[x["player"]] = count.get(x["player"], 0) + 1
-    if max(count.values(), default=0) < HEAVY:
-        return []
     used = {(x["player"], x["stat"]) for x in picked}
     out, taken = [], {p for p, n in count.items() if n > 1}
     for x in ordered(legs, FLOORS[-1]):
-        if len(out) < BACKUPS and x["player"] not in taken and (x["player"], x["stat"]) not in used:
+        if len(out) < need and x["player"] not in taken and (x["player"], x["stat"]) not in used:
+            out.append(x)
+            taken.add(x["player"])
+    return out
+
+def tough_three(data, leg, day):
+    """True for a 3PM leg whose opponent ranked in the top TOUGH_3PM at allowing threes going into `day`."""
+    if leg["stat"] != "3PM":
+        return False
+    player = next((p for p in data["players"] if norm(p["name"]) == norm(leg["player"])), None)
+    teams = [reference.TEAM.get(t.split(" ")[-1]) for t in leg["game"].split(" @ ")]
+    if not player or player["team"] not in teams:
+        return False
+    opp = next(t for t in teams if t != player["team"])
+    r = data.get("ranks", {}).get(day, {}).get(opp) or data.get("ranks_now", {}).get(opp)
+    return bool(r) and len(r) > 5 and r[5] <= TOUGH_3PM
+
+def swaps(data, legs, picked, day):
+    """Next legs in line to use instead of a 3PM leg against a tough 3PM defence."""
+    if not any(tough_three(data, x, day) for x in picked):
+        return []
+    used = {(x["player"], x["stat"]) for x in picked}
+    out, taken = [], set()
+    for x in ordered(legs, FLOORS[-1]):
+        if (len(out) < BACKUPS and x["player"] not in taken and (x["player"], x["stat"]) not in used
+                and not tough_three(data, x, day)):
             out.append(x)
             taken.add(x["player"])
     return out
@@ -334,9 +366,17 @@ def main():
             else:
                 print(f"{filename}: no qualifying parlay today.")
         for day in history:     # add runner-ups to a pick saved without them; its legs stay as they are
-            if day["date"] == today and day["result"] == "pending" and "backups" not in day:
+            # never once a leg is graded: today's results would leak into the choice
+            if (day["date"] == today and day["result"] == "pending" and not any("result" in x for x in day["legs"])
+                    and len(day.get("backups", [])) < extra_legs(day["legs"])):
                 legs = candidates(data, pickable, today, skip or set())
                 day["backups"] = [shown(x) for x in runner_ups(strong_pool(legs), day["legs"])]
+        for day in history:     # replacements for today's tough 3PM legs; the pick itself stays as it is
+            if (day["date"] == today and day["result"] == "pending" and "swaps" not in day
+                    and not any("result" in x for x in day["legs"])
+                    and any(tough_three(data, x, today) for x in day["legs"])):
+                legs = candidates(data, pickable, today, skip or set())
+                day["swaps"] = [shown(x) for x in swaps(data, strong_pool(legs), day["legs"], today)]
         have = any(d["date"] == today for d in history)
         games = any(o["date"] == today for o in odds["players"].values())
         reason = "" if have else ("Not enough legs met the rules to reach +100 with 4 to 7 legs, even at the 80% floor."
