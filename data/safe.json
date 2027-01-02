@@ -1,5 +1,105 @@
 [
  {
+  "date": "2027-01-02",
+  "tier": 95,
+  "reference": false,
+  "same_game": true,
+  "odds": 100,
+  "chance": 37,
+  "legs": [
+   {
+    "player": "Karl-Anthony Towns",
+    "rank": 10,
+    "stat": "REB",
+    "line": 9,
+    "odds": -920,
+    "game": "New York Knicks @ Denver Nuggets",
+    "spread": 4.5,
+    "record": "32/32",
+    "low": 10,
+    "cushion": 4.6
+   },
+   {
+    "player": "Austin Reaves",
+    "rank": 20,
+    "stat": "PTS",
+    "line": 15,
+    "odds": -1100,
+    "game": "Los Angeles Lakers @ Chicago Bulls",
+    "spread": 7.5,
+    "record": "28/28",
+    "low": 16,
+    "cushion": 10.7
+   },
+   {
+    "player": "Donovan Mitchell",
+    "rank": 19,
+    "stat": "AST",
+    "line": 3,
+    "odds": -670,
+    "game": "Cleveland Cavaliers @ Charlotte Hornets",
+    "spread": 3.5,
+    "record": "33/33",
+    "low": 3,
+    "cushion": 2.3
+   },
+   {
+    "player": "Norman Powell",
+    "rank": 66,
+    "stat": "PTS",
+    "line": 12,
+    "odds": -1060,
+    "game": "Los Angeles Lakers @ Chicago Bulls",
+    "spread": 7.5,
+    "record": "23/23",
+    "low": 12,
+    "cushion": 8.9
+   },
+   {
+    "player": "Ja Morant",
+    "rank": 59,
+    "stat": "PTS",
+    "line": 10,
+    "odds": -466,
+    "game": "Boston Celtics @ Portland Trail Blazers",
+    "spread": 1.5,
+    "record": "17/17",
+    "low": 11,
+    "cushion": 8.4
+   },
+   {
+    "player": "James Harden",
+    "rank": 25,
+    "stat": "AST",
+    "line": 4,
+    "odds": -1200,
+    "game": "Cleveland Cavaliers @ Charlotte Hornets",
+    "spread": 3.5,
+    "record": "31/32",
+    "low": 3,
+    "cushion": 2.6
+   }
+  ],
+  "backups": [],
+  "skipped": [
+   {
+    "player": "Darius Acuff Jr.",
+    "rank": 17,
+    "stat": "AST",
+    "line": 4,
+    "odds": -1140,
+    "game": "Sacramento Kings @ Phoenix Suns",
+    "spread": 13.5,
+    "record": "31/32",
+    "low": 3,
+    "cushion": 3.1
+   }
+  ],
+  "weak_used": false,
+  "result": "pending",
+  "injuries_checked": true
+ },
+ {
   "date": "2027-01-01",
   "tier": 95,
   "reference": false,
@@ -31,7 +131,9 @@
     "spread": 14.5,
     "record": "29/30",
     "low": 7,
-    "cushion": 8.0
+    "cushion": 8.0,
+    "actual": 21,
+    "result": "won"
    },
    {
     "player": "VJ Edgecombe",
@@ -43,7 +145,8 @@
     "spread": 11.5,
     "record": "32/33",
     "low": 1,
-    "cushion": 2.5
+    "cushion": 2.5,
+    "result": "void"
    },
    {
     "player": "LeBron James",
@@ -114,12 +217,15 @@
     "spread": 8.5,
     "record": "17/17",
     "low": 4,
-    "cushion": 2.6
+    "cushion": 2.6,
+    "actual": 2,
+    "result": "lost"
    }
   ],
   "weak_used": false,
-  "result": "pending",
-  "injuries_checked": true
+  "result": "won",
+  "injuries_checked": true,
+  "settled_odds": 99
  },
  {
   "date": "2026-12-31",
