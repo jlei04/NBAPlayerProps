@@ -20,6 +20,7 @@ STAR_RANK, STAR_BOOST = 20, 0.02   # small sorting nudge for top-20 players
 BLOWOUT = 10        # skip players whose team is an underdog by more than this, unless top STAR_RANK
 WEAK_WIN = 0.30     # leave out teams winning less than this, unless no parlay can be built without them
 TOUGH_3PM = 5       # a 3PM leg against a top-this 3PM defence gets a note and suggested replacements
+TOUGH_PENALTY = 0.02    # and is sorted as if its estimated chance were this much lower
 MIN_PRICE = -1200   # skip legs shorter than this, e.g. -1500; they are still saved in the log
 NEAR_TIE = 0.01            # chances this close are settled by recent buffer
 RECENT = 10                # games in that recent buffer
@@ -111,7 +112,7 @@ def ordered(legs, floor):
     def group(x):
         return (-next(t for t in TIERS if x["rate"] >= t), x["rank"] > CORE_RANK)
     def score(x):
-        return x["prob"] + (STAR_BOOST if x["rank"] <= STAR_RANK else 0)
+        return x["prob"] + (STAR_BOOST if x["rank"] <= STAR_RANK else 0) - (TOUGH_PENALTY if x.get("tough") else 0)
     def order(x):
         return (*group(x), -score(x), x["rank"], -x["z"])
     longest, shortest = {}, {}     # same player, stat and hit rate: the longest and shortest price
@@ -213,7 +214,7 @@ def swaps(data, legs, picked, day):
 
 def shown(x):
     """A leg as saved for the page, without the working numbers."""
-    return {a: b for a, b in x.items() if a not in ("rate", "z", "recent_z", "dec", "prob", "weak")}
+    return {a: b for a, b in x.items() if a not in ("rate", "z", "recent_z", "dec", "prob", "weak", "tough")}
 
 def weak_team(data, team, day):
     """True if the team had won fewer than WEAK_WIN of its games going into `day`."""
@@ -275,6 +276,7 @@ def candidates(data, odds, today, skip):
                          "rate": hit / n, "z": z, "recent_z": model(r, stat, line)[1], "dec": dec,
                          "prob": (hit + PRIOR * VIG / dec) / (n + PRIOR),
                          "weak": weak_team(data, p["team"], today)})
+            legs[-1]["tough"] = tough_three(data, legs[-1], today)
             if past:      # estimated from earlier DraftKings prices
                 legs[-1]["seen"] = past[0][:3]
     return legs
