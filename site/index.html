@@ -150,7 +150,8 @@ function legRows(){
     for(const [stat,line,odds,seen] of o.legs){
       const rate=g=>100*g.filter(r=>r[IDX[stat]]>=line).length/g.length,hit=rate(p.g),last=lastVs(p,opponent(o.game,p.team).split(" ")[1],stat,o.date);
       if(hit<80||odds<-1200)continue;
-      rows.push({Player:p.name,...strength(p.g,stat,line,odds),Rank:ranks.get(key(name))??null,id:p.id,Team:p.team,Opp:opponent(o.game,p.team),Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,Last:last,"Last vs opp":last?last.value:null,
+      const opp=opponent(o.game,p.team).split(" ")[1],def=oppDef(o.date,opp,3),def3=oppDef(o.date,opp,5);
+      rows.push({Player:p.name,...strength(p.g,stat,line,odds),Rank:ranks.get(key(name))??null,id:p.id,Team:p.team,Opp:opponent(o.game,p.team),Leg:`${line}+ ${stat}`,stat,line,GP:p.g.length,Last:last,"Last vs opp":last?last.value:null,Def:def,Def3:def3,"Opp Def":def?def.rank:null,"Opp 3PM Def":def3?def3.rank:null,
         "Hit %":hit,"Last 10 %":rate(p.g.slice(0,10)),Odds:odds,Edge:hit-breakEven(odds),"Odds date":seen?seen[0][0]:o.date,Seen:seen,Old:isOut()&&o.date!==nyDay(),Spread:spreadFor(o.game,o.date)});
     }
   }
@@ -163,11 +164,13 @@ function drawLegs(){
       :sort==="Rank"?dir*((a.Rank??999)-(b.Rank??999))||nextInLine(a,b)
       :typeof a[sort]==="string"?dir*a[sort].localeCompare(b[sort],undefined,{numeric:true})||b.Odds-a.Odds:dir*((a[sort]??-1)-(b[sort]??-1))||b.Odds-a.Odds);
   $("sub").textContent=R.players&&isOut()?`Games on ${R.date}, priced from earlier DraftKings lines. 10+ games, hit 80%+, odds -1200 or longer. Tap a column to sort.`:O.updated?`DraftKings odds pulled ${O.updated}. 10+ games, hit 80%+, odds -1200 or longer. Tap a column to sort.`:"No odds have been pulled yet.";
-  const cols=["Player","Rank","Leg","Odds","Last vs opp","Hit %","Model %","Last 10 %","Edge","Spread","GP","Team","Opp","Odds date"];
+  const cols=["Player","Rank","Leg","Odds","Last vs opp","Hit %","Model %","Last 10 %","Edge","Spread","GP","Team","Opp","Opp Def","Opp 3PM Def","Odds date"];
   const cell=(c,r)=>{
     if(c==="Player")return `<td><a data-id="${r.id}" data-stat="${r.stat}" data-line="${r.line}">${esc(r[c])}</a></td>`;
     if(c==="Rank")return `<td>${r.Rank??"–"}</td>`;
     if(c==="Last vs opp")return lastCell(r.Last,r.line);
+    if(c==="Opp Def")return defCell(r.Def);
+    if(c==="Opp 3PM Def")return defCell(r.Def3);
     if(c==="Odds")return `<td>${oddsCell(r.Odds,r.Seen,r.Old)}</td>`;
     if(c==="Edge")return `<td class="${r[c]>0?"pos":r[c]<0?"neg":""}">${r[c]>0?"+":""}${r[c].toFixed(1)}</td>`;
     if(c==="Hit %"||c==="Last 10 %")return `<td>${r[c].toFixed(0)}%</td>`;
@@ -189,10 +192,16 @@ function defRank(date,team){
   const then=(D.ranks||{})[date]?.[team],r=then||(D.ranks_now||{})[team];
   return r?.[3]?`#${r[3]}${then?"":"*"} (${r[4].toFixed(1)})`:"–";
 }
+// the opponent's points (i=3) or threes (i=5) allowed rank going into a date; #1 allows the fewest
+function oppDef(date,team,i){
+  const r=(D.ranks||{})[date]?.[team]||(D.ranks_now||{})[team];
+  return r&&r[i]!=null?{rank:r[i],avg:r[i+1]}:null;
+}
+const defCell=d=>d?`<td>#${d.rank} <small>(${d.avg.toFixed(1)})</small></td>`:"<td>–</td>";
 // shown when one player carries much of a parlay: legs to add if the sportsbook pays under +100
-const footnote=d=>(d.backups||[]).length?`<tr><td colspan="13" style="text-align:left;white-space:normal"><strong>Runner-up legs:</strong> one player carries three or more legs here. If your slip pays less than +100, add: ${d.backups.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${price(l.odds)}, ${l.record})`).join("; then ")}.</td></tr>`:"";
+const footnote=d=>(d.backups||[]).length?`<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>Runner-up legs:</strong> one player carries three or more legs here. If your slip pays less than +100, add: ${d.backups.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${price(l.odds)}, ${l.record})`).join("; then ")}.</td></tr>`:"";
 // legs left out because the team is weak, with how they did, to judge whether the rule helps
-const weakNote=d=>{const row=t=>`<tr><td colspan="13" style="text-align:left;white-space:normal">${t}</td></tr>`;
+const weakNote=d=>{const row=t=>`<tr><td colspan="15" style="text-align:left;white-space:normal">${t}</td></tr>`;
   return (d.weak_used?row("<strong>Note:</strong> this parlay includes a team winning under 30% of its games, because none could be built without one."):"")+
     ((d.skipped||[]).length?row(`<strong>Skipped, team wins under 30%:</strong> ${d.skipped.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat}${l.result?` – ${l.result}${l.actual!=null?` (${l.actual})`:""}`:""}`).join("; ")}.`):"")};
 // 3PM legs from players averaging under 7 three-point attempts, counted from the games before the
@@ -202,7 +211,7 @@ function attemptsNote(d){
     const p=D.players.find(x=>key(x.name)===key(l.player)),g=p?p.g.filter(r=>r[0]<d.date&&!(p.hurt||[]).includes(r[0])):[];
     return {...l,tpa:g.length?g.reduce((a,r)=>a+r[10],0)/g.length:null};
   }).filter(l=>l.tpa!==null&&l.tpa<7);
-  return low.length?`<tr><td colspan="13" style="text-align:left;white-space:normal"><strong>Note, under 7 three-point attempts a game:</strong> ${low.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${(Math.floor(l.tpa*10)/10).toFixed(1)})`).join("; ")}.</td></tr>`:"";
+  return low.length?`<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>Note, under 7 three-point attempts a game:</strong> ${low.map(l=>`${esc(l.player)} ${l.line}+ ${l.stat} (${(Math.floor(l.tpa*10)/10).toFixed(1)})`).join("; ")}.</td></tr>`:"";
 }
 // games won (positive) or lost (negative) in a row going into a date
 function streak(team,date){
@@ -221,12 +230,16 @@ function streakNote(d){
     const text=`${esc(l.player)} ${l.line}+ ${l.stat} (${word(team,a)}, ${word(opp,b)})`;
     if(a<=-3&&b>=3)cold.push(text);else if(a>=3&&b<=-3)hot.push(text);
   }
-  const row=(label,list)=>list.length?`<tr><td colspan="13" style="text-align:left;white-space:normal"><strong>${label}:</strong> ${list.join("; ")}.</td></tr>`:"";
+  const row=(label,list)=>list.length?`<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>${label}:</strong> ${list.join("; ")}.</td></tr>`:"";
   return row("Warning, cold team vs hot team",cold)+row("Info, hot team vs cold team",hot);
 }
 function lastVsLeg(l,date){
   const p=D.players.find(x=>key(x.name)===key(l.player));
   return lastCell(lastVs(p,legOpp(p,l.game,date).opp,l.stat,date),l.line);
+}
+function defLegCells(l,date){
+  const p=D.players.find(x=>key(x.name)===key(l.player)),{opp}=legOpp(p,l.game,date);
+  return defCell(oppDef(date,opp,3))+defCell(oppDef(date,opp,5));
 }
 function drawParlay(){
   // picks saved before ranks were stored show today's rank with a star
@@ -240,10 +253,10 @@ function drawParlay(){
   const today=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"});
   const done=list.filter(d=>!d.reference&&(d.result==="won"||d.result==="lost")),won=done.filter(d=>d.result==="won").length;
   $("sub").textContent=(list[0]&&list[0].date===today?"Today's pick is at the top.":"No pick for today yet.")+` Record: ${won}-${done.length-won}.${BT.from?` Backtest of current rules, ${md(BT.from)} to ${md(BT.to)}: ${BT.won}-${BT.lost}.`:""} No parlay is a sure thing.`;
-  $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Last vs opp</th><th>Season</th><th>Hit %</th><th>Model %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
-    `<tr class="gap" aria-hidden="true"><td colspan="13"></td></tr><tr class="day"><td colspan="13"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance <span class="res ${esc(d.result)}">${esc(d.result)}</span>${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
-    (d.tier<95?`<tr><td colspan="13" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td>${lastVsLeg(l,d.date)}<td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)+attemptsNote(d)+streakNote(d)).join("");
+  $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Last vs opp</th><th>Opp Def</th><th>Opp 3PM Def</th><th>Season</th><th>Hit %</th><th>Model %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
+    `<tr class="gap" aria-hidden="true"><td colspan="15"></td></tr><tr class="day"><td colspan="15"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance <span class="res ${esc(d.result)}">${esc(d.result)}</span>${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
+    (d.tier<95?`<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td>${lastVsLeg(l,d.date)}${defLegCells(l,d.date)}<td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)+attemptsNote(d)+streakNote(d)).join("");
   // full-width rows wrap to the screen, not to the wider table
   for(const td of $("t").querySelectorAll("tr:not(.gap) td[colspan]"))td.innerHTML=`<div class="full">${td.innerHTML}</div>`;
 }
@@ -297,7 +310,7 @@ function draw(){
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   $("note").hidden=(view!=="legs"&&view!=="safe")||!!p;
-  $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available.<br><strong>Last vs opp:</strong> the leg's stat in the player's most recent game against this opponent this season, with its date. Green reached the line, red fell short, and a dash means no earlier game."
+  $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available.<br><strong>Last vs opp:</strong> the leg's stat in the player's most recent game against this opponent this season, with its date. Green reached the line, red fell short, and a dash means no earlier game.<br><strong>Opp Def / Opp 3PM Def:</strong> the opponent's rank for points and made threes allowed per game going into that game, with the average. #1 allows the fewest, so a higher number is an easier matchup for scorers."
     +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then players ranked 1–100 ahead of 101–150 and unranked (a dash), then estimated chance with a small boost for the top 20. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries, blowout risk or teams winning under 30%. Tap the Betting legs tab to return to this order.":"<br>Rank is the player's rank on the day of the pick. A star marks today's rank, for older picks saved without one; a dash means not in the top 150.");
   if(view==="ranks"&&!p)return drawRanks();
   if(view==="safe"&&!p)return drawParlay();
@@ -324,7 +337,7 @@ function draw(){
 }
 const norm=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 $("t").onclick=e=>{const k=e.target.dataset.k,id=e.target.dataset.id;
-  if(k){dir=k===sort?-dir:(["Player","Team","Opp","Leg","Rank"].includes(k)?1:-1);sort=k;draw()}
+  if(k){dir=k===sort?-dir:(["Player","Team","Opp","Leg","Rank","Opp Def","Opp 3PM Def"].includes(k)?1:-1);sort=k;draw()}
   if(id){const t=e.target.dataset;if(t.stat){$("stat").value=t.stat;$("line").value=t.line}sel=+id;draw();scrollTo(0,0)}};
 document.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{view=b.dataset.v;sel=null;sort=view==="legs"?"Next":view==="hit"||view==="log"?"Hit %":"PTS";if(view==="log")loadLog();dir=view==="legs"?1:-1;draw()});
 $("back").onclick=()=>{sel=null;draw()};
