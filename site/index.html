@@ -16,6 +16,10 @@ th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:
 .tabs button.on{border-color:var(--accent);color:var(--accent)}#warn{color:var(--fg);border:1px solid var(--accent);border-radius:6px;padding:8px}td.pos{color:#1d8a4a;font-weight:600}td.neg{color:#d0342c;font-weight:600}
 tr.big td,tr.big td:first-child{background:color-mix(in srgb,#f2c200 32%,var(--bg))}
 tr.hit td,tr.hit td:first-child{background:color-mix(in srgb,#2e9e5b 18%,var(--bg))}
+/* 3PM leg against a top-5 3PM defence; with a big spread too, the row stays yellow and the name is purple */
+tr.tough td,tr.tough td:first-child{background:color-mix(in srgb,#8b5cf6 26%,var(--bg))}
+tr.big.tough td{background:color-mix(in srgb,#f2c200 32%,var(--bg))}
+tr.big.tough td:first-child{background:color-mix(in srgb,#8b5cf6 26%,var(--bg))}
 #line{width:80px}[hidden]{display:none}
 th{cursor:pointer;color:var(--mute);font-weight:600}th.on,a{color:var(--accent)}a{cursor:pointer}
 #warn{border:3px solid var(--accent);font-size:16px}.hist{display:inline-block;background:var(--accent);color:var(--bg);font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:4px}
@@ -110,7 +114,8 @@ const oddsCell=(odds,seen,old)=>seen?`<b>~ ${price(odds)}</b> ${hist}`:
   old?`<b>${price(odds)}</b> ${hist}`:price(odds);
 // the order parlay.py takes legs in: hit-rate group, then ranks 1-100 before the rest, then estimated
 // chance (nudged up for the top 20), then rank, then buffer
-const score=x=>x.Chance+((x.Rank??999)<=20?0.02:0);
+const tough=(stat,def)=>stat==="3PM"&&!!def&&def.rank<=5;
+const score=x=>x.Chance+((x.Rank??999)<=20?0.02:0)-(tough(x.stat,x.Def3)?0.02:0);
 const nextInLine=(a,b)=>tier(a["Hit %"])-tier(b["Hit %"])||((a.Rank??999)>100)-((b.Rank??999)>100)||score(b)-score(a)||(a.Rank??999)-(b.Rank??999)||b.Buffer-a.Buffer;
 // Poisson for 3PM and low rebound lines, standard deviation (normal) for the rest; same as parlay.py
 const usesPoisson=(stat,line)=>stat==="3PM"||(stat==="REB"&&line<=3);
@@ -178,7 +183,7 @@ function drawLegs(){
     if(c==="Model %")return `<td>${modelCell(r.M)}</td>`;
     return `<td>${esc(r[c])}</td>`};
   $("t").innerHTML="<tr>"+cols.map(c=>`<th data-k="${c}" class="${c===sort?"on":""}">${c}</th>`).join("")+"</tr>"+
-    rows.map(r=>`<tr class="${r.Spread>BIG?"big":""}">`+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
+    rows.map(r=>`<tr class="${r.Spread>BIG?"big":""}${tough(r.stat,r.Def3)?" tough":""}">`+cols.map(c=>cell(c,r)).join("")+"</tr>").join("");
 }
 const recordPct=r=>{const [h,n]=String(r).split("/").map(Number);return n?(100*h/n).toFixed(0)+"%":"–"};
 const avgPRA=name=>{const p=D.players.find(x=>key(x.name)===key(name));return p?(p.g.reduce((a,r)=>a+r[12],0)/p.g.length).toFixed(1):"–"};
@@ -251,6 +256,10 @@ function defLegCells(l,date){
   const p=D.players.find(x=>key(x.name)===key(l.player)),{opp}=legOpp(p,l.game,date);
   return defCell(oppDef(date,opp,3))+defCell(oppDef(date,opp,5));
 }
+function toughLeg(l,date){
+  const p=D.players.find(x=>key(x.name)===key(l.player));
+  return tough(l.stat,oppDef(date,legOpp(p,l.game,date).opp,5));
+}
 function drawParlay(){
   // picks saved before ranks were stored show today's rank with a star
   const list=S,now=new Map(RK.map(x=>[key(x.name),x.rank]));
@@ -266,7 +275,7 @@ function drawParlay(){
   $("t").innerHTML=`<tr><th>Player</th><th>Rank</th><th>Leg</th><th>Odds</th><th>Last vs opp</th><th>Opp Def</th><th>Opp 3PM Def</th><th>Season</th><th>Hit %</th><th>Model %</th><th>PRA avg</th><th>Worst game</th><th>Avg above line</th><th>Spread</th><th>Result</th></tr>`+list.map(d=>
     `<tr class="gap" aria-hidden="true"><td colspan="15"></td></tr><tr class="day"><td colspan="15"><b>${esc(d.date)}</b>: about ${price(d.odds)}${d.reference?" "+hist+" (estimated price, not in the record)":""}, est. ${d.chance}% chance <span class="res ${esc(d.result)}">${esc(d.result)}</span>${d.injuries_checked?"":" (injuries NOT checked)"}${d.same_game?" (same-game legs: check the price on your slip)":""}</td></tr>`+
     (d.tier<95?`<tr><td colspan="15" style="text-align:left;white-space:normal"><strong>Note: fallback pick.</strong> No parlay qualified at 95% or better, so this one includes legs with hit rates as low as ${d.tier}%.</td></tr>`:"")+
-    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td>${lastVsLeg(l,d.date)}${defLegCells(l,d.date)}<td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)+attemptsNote(d)+toughThreeNote(d)+streakNote(d)).join("");
+    d.legs.map(l=>`<tr class="${l.spread>BIG?"big":""}${toughLeg(l,d.date)?" tough":""}"><td>${esc(l.player)}</td><td>${l.rank??(now.has(key(l.player))?now.get(key(l.player))+"*":"–")}</td><td>${l.line}+ ${l.stat}</td><td>${oddsCell(l.odds,l.seen,false)}</td>${lastVsLeg(l,d.date)}${defLegCells(l,d.date)}<td>${l.record}</td><td>${recordPct(l.record)}</td><td>${modelCell(pickModel(l,d.date))}</td><td>${avgPRA(l.player)}</td><td>${l.low}</td><td>+${l.cushion}</td><td>${sp(l.spread)}</td><td>${l.result?l.result+(l.actual!=null?` (${l.actual})`:""):"–"}</td></tr>`).join("")+footnote(d)+weakNote(d)+attemptsNote(d)+toughThreeNote(d)+streakNote(d)).join("");
   // full-width rows wrap to the screen, not to the wider table
   for(const td of $("t").querySelectorAll("tr:not(.gap) td[colspan]"))td.innerHTML=`<div class="full">${td.innerHTML}</div>`;
 }
@@ -320,8 +329,8 @@ function draw(){
   $("stat").hidden=$("line").hidden=!(p||view==="hit");
   document.querySelectorAll("[data-v]").forEach(b=>b.className=b.dataset.v===view?"on":"");
   $("note").hidden=(view!=="legs"&&view!=="safe")||!!p;
-  $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available.<br><strong>Last vs opp:</strong> the leg's stat in the player's most recent game against this opponent this season, with its date. Green reached the line, red fell short, and a dash means no earlier game.<br><strong>Opp Def / Opp 3PM Def:</strong> the opponent's rank for points and made threes allowed per game going into that game, with the average. #1 allows the fewest, so a higher number is an easier matchup for scorers."
-    +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then players ranked 1–100 ahead of 101–150 and unranked (a dash), then estimated chance with a small boost for the top 20. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries, blowout risk or teams winning under 30%. Tap the Betting legs tab to return to this order.":"<br>Rank is the player's rank on the day of the pick. A star marks today's rank, for older picks saved without one; a dash means not in the top 150.");
+  $("note").innerHTML="<strong>Note:</strong> a yellow row means that game's spread is greater than 10 points, so there is a higher blowout risk. A dash means no spread was available.<br><strong>Purple:</strong> a 3PM leg against a top-5 team in threes allowed; it is sorted as if its estimated chance were 2 points lower. If the spread is also over 10, the row stays yellow and only the name is purple.<br><strong>Last vs opp:</strong> the leg's stat in the player's most recent game against this opponent this season, with its date. Green reached the line, red fell short, and a dash means no earlier game.<br><strong>Opp Def / Opp 3PM Def:</strong> the opponent's rank for points and made threes allowed per game going into that game, with the average. #1 allows the fewest, so a higher number is an easier matchup for scorers."
+    +(view==="legs"?"<br><strong>Default order:</strong> a shortlist of the parlay's next-in-line legs, sorted by hit-rate group (100%, 95–99%, 90–94%, 85–89%, 80–84%), then players ranked 1–100 ahead of 101–150 and unranked (a dash), then estimated chance with a small boost for the top 20 and a small penalty for tough 3PM matchups. It lists every line, including ones the parlay skips, for example non-starters, small buffers, injuries, blowout risk or teams winning under 30%. Tap the Betting legs tab to return to this order.":"<br>Rank is the player's rank on the day of the pick. A star marks today's rank, for older picks saved without one; a dash means not in the top 150.");
   if(view==="ranks"&&!p)return drawRanks();
   if(view==="safe"&&!p)return drawParlay();
   if(p){
