@@ -17,7 +17,9 @@
     "spread": 7.5,
     "record": "31/32",
     "low": 4,
-    "cushion": 5.2
+    "cushion": 5.2,
+    "actual": 14,
+    "result": "won"
    },
    {
     "player": "Alperen Sengun",
@@ -77,7 +79,9 @@
     "spread": 7.5,
     "record": "31/32",
     "low": 3,
-    "cushion": 5.8
+    "cushion": 5.8,
+    "actual": 20,
+    "result": "won"
    },
    {
     "player": "Duncan Robinson",
@@ -89,7 +93,9 @@
     "spread": 7.5,
     "record": "25/26",
     "low": 6,
-    "cushion": 7.1
+    "cushion": 7.1,
+    "actual": 10,
+    "result": "won"
    }
   ],
   "backups": [],
